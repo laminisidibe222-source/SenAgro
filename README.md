@@ -100,6 +100,35 @@ from `GET /api/analyses` + `GET /api/subscription`; there is no invented data, s
 a brand new account sees designed empty states instead of fake numbers. The
 layout is checked at 390 px and 1440 px with zero horizontal overflow.
 
+## Lire le sol depuis une photo
+
+`/#/analyze` opens on a card that takes **a photo of the plot** plus **the
+location**, and returns a soil type and a moisture estimate:
+
+- `src/lib/soilPhoto.ts` downsamples the photo to 160 × 160, then measures what a
+  farmer's eye uses — lightness, saturation, mean hue, the share of very pale,
+  very dark, red-orange and neutral grey pixels, and the coarse texture (mean
+  absolute neighbour contrast → clods, gravel, straw). Those eight numbers become
+  four raw soil scores, a softmax turns them into shares that add up to 100 %,
+  and a regional prior (the 14 regions of Senegal, 35 % weight) is blended in.
+- **The pH is never inferred from a photo.** It stays whatever the farmer typed,
+  because colour cannot measure acidity and inventing it would be dishonest.
+- Confidence is the margin between the first and second soil, tempered by how
+  informative the photo is, and it is capped at 88 % — the UI always says
+  "estimation, à confirmer par un test de sol".
+- "Ma position" uses `navigator.geolocation` and picks the nearest region
+  centroid; refusing the permission falls back to the region select with no loss
+  of function. The photo never leaves the browser: it is decoded in a canvas and
+  only the resulting soil and moisture are written to the form.
+- Empty, oversized (> 12 MB) or undecodable files are refused with a plain
+  message instead of a spinner that never ends (an 8 s decode timeout guards the
+  same case).
+
+Tests: `node _photoqa.mjs` (local, throwaway) — three synthetic plots (pale sand,
+red laterite, grey alluvium) must return Sableux / Argile-Latérite / Limon
+alluvial, and "Utiliser ce sol" must write the soil and moisture back into the
+form before the recommendation runs.
+
 ## Plans and quotas
 
 | Plan | Price | Analyses per 30 days |

@@ -5,6 +5,8 @@ import AppShell from "../components/dash/AppShell";
 import { recommend } from "../lib/recommend";
 import { useAuth } from "../context/AuthContext";
 import { apiFetch, getPlanInfo, type PlanInfo } from "../lib/api";
+import SoilPhotoCard from "../components/SoilPhotoCard";
+import type { SoilId } from "../lib/soilPhoto";
 
 const SOILS = [
   { id: "loam", label: "Limon profond", note: "Équilibré, drainé, riche" },
@@ -105,8 +107,16 @@ export default function Analyze() {
         <h1 className="font-display mt-4 text-[26px] font-bold text-ink sm:text-[30px]">Analyse de <span className="text-gradient-gold">terrain</span></h1>
         <p className="mt-2 max-w-lg text-[13px] text-ink-soft">Entrez les données de votre parcelle — SenAgro renvoie la culture optimale, le raisonnement, et un plan de culture sur 12 semaines.</p>
 
+        <SoilPhotoCard
+          currentSoil={soil as SoilId}
+          onApply={({ soil: s, moisture: m }) => {
+            setSoil(s);
+            setMoisture(String(m));
+          }}
+        />
+
         {!result ? (
-          <div className="mt-10 grid gap-6 sm:grid-cols-2">
+          <div className="mt-6 grid gap-6 sm:grid-cols-2">
             {/* Gauche : entrées */}
             <div className="rounded-2xl bg-card p-5 ring-1 ring-ink/[0.07]">
               <p className="mono flex items-center gap-2 text-[10px] uppercase tracking-widest text-accent"><FlaskConical size={13} /> Échantillon de sol</p>

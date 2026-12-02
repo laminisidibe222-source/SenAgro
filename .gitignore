@@ -25,3 +25,5 @@ _*.png
 
 # QA screenshots
 shots/
+
+.vercel
