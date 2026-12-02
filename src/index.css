@@ -161,3 +161,206 @@ body {
     transition-duration: 0.001s !important;
   }
 }
+
+
+/* ═══════════════════════════════════════════════════════════
+   Photo → sol mock (Cal AI grammar, SenAgro content)
+   Mobile-first: stacked composition, chips hidden under 420px.
+   ═══════════════════════════════════════════════════════════ */
+.srm {
+  position: relative;
+  overflow: clip;
+  width: 100%;
+  max-width: 520px;
+  margin-inline: auto;
+  padding: 6px 0 34px;
+  perspective: 1200px;
+}
+
+.srm-photo {
+  position: relative;
+  z-index: 1;
+  width: min(300px, 76%);
+  margin: 0;
+  border-radius: 22px;
+  background: #0f0d0a;
+  padding: 7px;
+  box-shadow: 0 34px 60px -38px rgba(24, 18, 10, 0.85);
+  transform: rotate(-2.2deg);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.srm-photo-inner {
+  position: relative;
+  overflow: hidden;
+  border-radius: 17px;
+  aspect-ratio: 4 / 5;
+}
+.srm-photo-inner img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.srm-photo::after {
+  /* warm film cast on the photo, same treatment as the rest of the site */
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border-radius: 17px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(245, 197, 68, 0.10), rgba(24, 18, 10, 0.18));
+  mix-blend-mode: multiply;
+}
+.srm-scan {
+  position: absolute;
+  inset: 14%;
+  color: rgba(255, 252, 244, 0.92);
+  filter: drop-shadow(0 1px 6px rgba(20, 14, 8, 0.5));
+}
+.srm-live {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 9999px;
+  background: rgba(15, 13, 10, 0.62);
+  color: #fffdf7;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 8px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  backdrop-filter: blur(6px);
+}
+.srm-live i { width: 5px; height: 5px; border-radius: 9999px; background: var(--gold); }
+.srm-cap {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 253, 247, 0.92);
+  background: linear-gradient(to top, rgba(12, 10, 7, 0.72), transparent);
+}
+
+.srm-arrow {
+  position: absolute;
+  z-index: 3;
+  width: 84px;
+  height: 56px;
+  right: 30%;
+  top: 47%;
+  color: var(--gold);
+  opacity: 0.9;
+  transform: rotate(8deg);
+  pointer-events: none;
+}
+
+.srm-result {
+  position: relative;
+  z-index: 2;
+  width: min(300px, 82%);
+  margin: -34px 0 0 auto;
+  border-radius: 20px;
+  background: rgba(255, 253, 247, 0.94);
+  border: 1px solid rgba(27, 24, 19, 0.1);
+  box-shadow: 0 30px 60px -34px rgba(24, 18, 10, 0.55);
+  transform: rotate(1.4deg);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  backdrop-filter: blur(10px);
+}
+.srm-result-inner { padding: 15px 16px 14px; }
+.srm-eyebrow {
+  margin: 0;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 8.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+.srm-label {
+  display: block;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 8px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+.srm-soil { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; margin-top: 6px; }
+.srm-value { font-family: "Space Grotesk", sans-serif; font-size: 25px; line-height: 1; letter-spacing: -0.02em; color: var(--cream); }
+.srm-pct { text-align: right; }
+.srm-pct b { display: block; font-family: "Space Grotesk", sans-serif; font-size: 20px; color: #b8860b; line-height: 1; }
+.srm-pct span { font-family: "JetBrains Mono", monospace; font-size: 7.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mute); }
+.srm-bar { height: 5px; border-radius: 9999px; background: rgba(27, 24, 19, 0.08); overflow: hidden; margin-top: 8px; }
+.srm-bar i { display: block; height: 100%; border-radius: 9999px; background: linear-gradient(90deg, #f5c544, #c98a12); }
+.srm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.srm-grid b { font-size: 13px; color: var(--cream); }
+.srm-crop {
+  margin-top: 11px;
+  padding: 10px 11px;
+  border-radius: 13px;
+  background: rgba(245, 197, 68, 0.12);
+  border: 1px solid rgba(201, 138, 18, 0.28);
+}
+.srm-crop-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 3px; }
+.srm-crop-row b { font-family: "Space Grotesk", sans-serif; font-size: 18px; color: var(--cream); }
+.srm-score { font-family: "Space Grotesk", sans-serif; font-size: 17px; color: #b8860b; }
+.srm-score span { font-size: 10px; color: var(--mute); }
+.srm-crop p { margin: 3px 0 0; font-size: 10.5px; color: var(--mute); }
+.srm-foot {
+  margin: 10px 0 0;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 7.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(107, 99, 83, 0.9);
+}
+
+.srm-chip {
+  position: absolute;
+  z-index: 4;
+  display: none;
+  padding: 5px 10px;
+  border-radius: 9999px;
+  background: #fffdf7;
+  border: 1px solid rgba(27, 24, 19, 0.12);
+  box-shadow: 0 12px 24px -18px rgba(24, 18, 10, 0.8);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 8.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cream);
+  white-space: nowrap;
+}
+.srm-chip--1 { top: 26%; right: 2%; }
+.srm-chip--2 { top: 46%; left: 0; }
+.srm-chip--3 { bottom: 2%; left: 6%; color: #8a6410; }
+
+@media (min-width: 420px) {
+  .srm-chip--2, .srm-chip--3 { display: inline-flex; }
+}
+
+@media (min-width: 640px) {
+  .srm-photo { width: 62%; transform: rotate(-4.2deg); }
+  .srm-result { transform: rotate(2.4deg); }
+  .srm-result { width: 66%; }
+  .srm-arrow { width: 96px; height: 64px; }
+}
+
+@media (min-width: 1024px) {
+  .srm { max-width: 560px; }
+  .srm-photo { width: 60%; }
+  .srm-result { width: 63%; margin-top: -44px; }
+}
+
+/* desktop hover: the two cards settle flat, like picking the phone up */
+@media (hover: hover) and (pointer: fine) {
+  .srm:hover .srm-photo { transform: rotate(-1.4deg) translateY(-2px); }
+  .srm:hover .srm-result { transform: rotate(0.6deg) translateY(-4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .srm-photo, .srm-result { transition: none; }
+}

@@ -1,6 +1,7 @@
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import Hero from "../sections/Hero";
+import PhotoToSoil from "../sections/PhotoToSoil";
 import ProblemSolution from "../sections/ProblemSolution";
 import LandIntel from "../sections/LandIntel";
 import CropGallery from "../sections/CropGallery";
@@ -13,6 +14,7 @@ export default function Landing() {
       <Navbar />
       <main>
         <Hero />
+        <PhotoToSoil />
         <ProblemSolution />
         <LandIntel />
         <CropGallery />

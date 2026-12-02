@@ -26,10 +26,16 @@ export default function Hero() {
       <div className="pointer-events-none absolute inset-y-0 left-0 w-full bg-gradient-to-r from-page via-page/70 to-transparent sm:w-2/3" />
 
       <div className="relative mx-auto flex min-h-[100svh] max-w-7xl flex-col justify-center px-5 pb-16 pt-28 sm:px-8">
-        <p className="mb-5 inline-flex w-fit items-center gap-2 rounded-full border border-gold-400/30 bg-gold-400/10 px-4 py-1.5 text-[10px] font-semibold uppercase tracking-[0.22em] text-accent">
-          <span className="h-1.5 w-1.5 animate-pulse-soft rounded-full bg-gold-400" />
-          Intelligence agricole
-        </p>
+        <div className="mb-5 flex flex-wrap items-center gap-2">
+          <p className="inline-flex w-fit items-center gap-2 rounded-full border border-gold-400/30 bg-gold-400/10 px-4 py-1.5 text-[10px] font-semibold uppercase tracking-[0.22em] text-accent">
+            <span className="h-1.5 w-1.5 animate-pulse-soft rounded-full bg-gold-400" />
+            Intelligence agricole
+          </p>
+          {/* real figures only — no invented social proof */}
+          <p className="inline-flex w-fit items-center gap-2 rounded-full border border-ink/10 bg-white px-3.5 py-1.5 text-[9.5px] font-semibold uppercase tracking-[0.16em] text-ink/60">
+            <span className="text-accent">20</span> cultures · <span className="text-accent">14</span> régions · lecture locale
+          </p>
+        </div>
 
         <h1 className="font-display text-[clamp(2.5rem,8vw,5.6rem)] font-bold leading-[0.96] tracking-tight">
           <span className="block text-ink">Arrêtez de deviner.</span>
@@ -41,12 +47,12 @@ export default function Hero() {
           exactement quoi planter — et où le planter.
         </p>
 
-        <div className="mt-8 flex flex-wrap items-center gap-4">
-          <Link to="/analyze" className="btn-gold">
+        <div className="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+          <Link to="/analyze" className="btn-gold justify-center">
             Analysez mon terrain <ArrowRight size={18} />
           </Link>
-          <a href="#land" className="btn-ghost">
-            <Play size={16} className="text-accent" /> Voir le moteur
+          <a href="#photo" className="btn-ghost justify-center">
+            <Play size={16} className="text-accent" /> Voir comment on lit le sol
           </a>
         </div>
 
