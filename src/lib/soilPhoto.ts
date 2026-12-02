@@ -77,6 +77,39 @@ export function nearestRegion(lat: number, lon: number): Region {
   return [...REGIONS].sort((a, b) => d(a) - d(b))[0];
 }
 
+/** Senegal bounding box — outside it, the regional prior would be a lie. */
+const SENEGAL = { lat0: 12.0, lat1: 16.8, lon0: -17.8, lon1: -11.2 };
+
+/** Great-circle distance in km (haversine). */
+export function distanceKm(aLat: number, aLon: number, bLat: number, bLon: number): number {
+  const R = 6371;
+  const dLat = ((bLat - aLat) * Math.PI) / 180;
+  const dLon = ((bLon - aLon) * Math.PI) / 180;
+  const la1 = (aLat * Math.PI) / 180;
+  const la2 = (bLat * Math.PI) / 180;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+export interface Place {
+  region: Region;
+  km: number; // distance to the region centroid
+  inside: boolean; // inside Senegal
+  reliable: boolean; // close enough for the prior to mean something
+}
+
+/**
+ * Where the phone is, turned into a region we can actually use.
+ * Beyond 120 km from the centroid, or outside the country, the prior is dropped
+ * and the photo carries the whole reading — the UI says so instead of guessing.
+ */
+export function regionFor(lat: number, lon: number): Place {
+  const region = nearestRegion(lat, lon);
+  const km = Math.round(distanceKm(lat, lon, region.lat, region.lon));
+  const inside = lat >= SENEGAL.lat0 && lat <= SENEGAL.lat1 && lon >= SENEGAL.lon0 && lon <= SENEGAL.lon1;
+  return { region, km, inside, reliable: inside && km <= 120 };
+}
+
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
 function rgbToHsl(r: number, g: number, b: number) {

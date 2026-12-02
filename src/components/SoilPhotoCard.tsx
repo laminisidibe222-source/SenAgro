@@ -15,7 +15,8 @@ import {
   SOIL_NOTE,
   estimateSoil,
   measurePhoto,
-  nearestRegion,
+  regionFor,
+  type Place,
   type Region,
   type SoilFeatures,
   type SoilId,
@@ -35,13 +36,14 @@ export default function SoilPhotoCard({
   onApply,
   currentSoil,
 }: {
-  onApply: (v: { soil: SoilId; moisture: number }) => void;
+  onApply: (v: { soil: SoilId; moisture: number; region: string | null }) => void;
   currentSoil: SoilId;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [features, setFeatures] = useState<SoilFeatures | null>(null);
   const [region, setRegion] = useState<Region | null>(null);
+  const [place, setPlace] = useState<Place | null>(null);
   const [regionId, setRegionId] = useState('');
   const [reading, setReading] = useState<SoilReading | null>(null);
   const [busy, setBusy] = useState(false);
@@ -58,6 +60,8 @@ export default function SoilPhotoCard({
     setRegionId(id);
     const r = REGIONS.find((x) => x.id === id) ?? null;
     setRegion(r);
+    // a region picked by hand is trusted as is — no distance to compute
+    setPlace(r ? { region: r, km: 0, inside: true, reliable: true } : null);
     setReading(features ? estimateSoil(features, r) : null);
     setApplied(false);
   };
@@ -68,17 +72,27 @@ export default function SoilPhotoCard({
       return;
     }
     setGeo('asking');
+    // never keep the previous plot on screen while we ask for a new one
+    setPlace(null);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        const r = nearestRegion(pos.coords.latitude, pos.coords.longitude);
-        setRegion(r);
-        setRegionId(r.id);
+        const p = regionFor(pos.coords.latitude, pos.coords.longitude);
+        // outside Senegal, or too far from the centroid: keep the photo only
+        const usable = p.reliable ? p.region : null;
+        setPlace(p);
+        setRegion(usable);
+        setRegionId(usable ? p.region.id : '');
         setGeo('ok');
-        setReading(features ? estimateSoil(features, r) : null);
+        setReading(features ? estimateSoil(features, usable) : null);
         setApplied(false);
       },
-      () => setGeo('denied'),
-      { timeout: 9000, maximumAge: 60_000 }
+      () => {
+        setGeo('denied');
+        setRegion(null);
+        setRegionId('');
+        setReading(features ? estimateSoil(features, null) : null);
+      },
+      { timeout: 9000, maximumAge: 10_000, enableHighAccuracy: true }
     );
   };
 
@@ -126,7 +140,11 @@ export default function SoilPhotoCard({
 
   const apply = () => {
     if (!reading) return;
-    onApply({ soil: reading.soil, moisture: reading.moisture });
+    onApply({
+      soil: reading.soil,
+      moisture: reading.moisture,
+      region: place?.reliable ? place.region.name : null,
+    });
     setApplied(true);
   };
 
@@ -210,8 +228,12 @@ export default function SoilPhotoCard({
           />
 
           <div className="mt-2 flex items-center justify-between gap-2">
-            <p className="mono text-[9px] uppercase tracking-widest text-ink/40">
-              {region ? <>Position · {region.name}</> : 'Position non renseignée'}
+            <p data-testid="place-line" className="mono text-[9px] uppercase tracking-widest text-ink/40">
+              {place
+                ? place.reliable
+                  ? <>Position · {place.region.name}{place.km > 5 ? ` · ${place.km.toLocaleString('fr-FR')} km du centre` : ' · centre régional'}</>
+                  : <>Position · hors Sénégal ({place.km.toLocaleString('fr-FR')} km) — prior régional ignoré</>
+                : 'Position non renseignée'}
             </p>
             {(preview || reading) && (
               <button type="button" onClick={reset} className="inline-flex items-center gap-1 text-[11px] text-ink/50 hover:text-accent">

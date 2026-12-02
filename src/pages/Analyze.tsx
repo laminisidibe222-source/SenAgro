@@ -40,6 +40,7 @@ export default function Analyze() {
   const [result, setResult] = useState<Recommendation | null>(null);
   const [loading, setLoading] = useState(false);
   const [savedNote, setSavedNote] = useState<string | null>(null);
+  const [regionName, setRegionName] = useState<string | null>(null);
   const [quotaError, setQuotaError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -62,14 +63,17 @@ export default function Analyze() {
       setResult(rec);
       setLoading(false);
       try {
-        localStorage.setItem("senagro_last", JSON.stringify({ rec, ph, moisture, ha, soil, goal, at: Date.now() }));
+        localStorage.setItem(
+          "senagro_last",
+          JSON.stringify({ rec, ph, moisture, ha, soil, goal, region: regionName, at: Date.now() })
+        );
       } catch { /* mode privé */ }
       // Persistance Neon si connecté (silencieuse sinon)
       if (user) {
         apiFetch("/api/analyses", {
           method: "POST",
           body: {
-            parcel_name: `Parcelle ${ha} ha`,
+            parcel_name: `Parcelle ${ha} ha${regionName ? ` · ${regionName}` : ""}`,
             ph: parseFloat(ph) || 6.2,
             moisture: parseFloat(moisture) || 41,
             hectares: parseFloat(ha) || 10,
@@ -109,9 +113,10 @@ export default function Analyze() {
 
         <SoilPhotoCard
           currentSoil={soil as SoilId}
-          onApply={({ soil: s, moisture: m }) => {
+          onApply={({ soil: s, moisture: m, region: r }) => {
             setSoil(s);
             setMoisture(String(m));
+            if (r) setRegionName(r);
           }}
         />
 
@@ -206,6 +211,9 @@ export default function Analyze() {
                 <span className="mono rounded-full border border-ink/10 px-3 py-1.5">Eau · {result.water}</span>
                 <span className="mono rounded-full border border-ink/10 px-3 py-1.5">pH optimal · {result.pH}</span>
                 <span className="mono rounded-full border border-ink/10 px-3 py-1.5">{ha} ha</span>
+                {regionName && (
+                  <span className="mono rounded-full border border-ink/10 px-3 py-1.5">Lecture · {regionName}</span>
+                )}
               </div>
             </div>
             <div className="p-6">
