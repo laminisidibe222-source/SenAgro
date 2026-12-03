@@ -211,3 +211,17 @@ Sources:
 `commons.wikimedia.org/wiki/File:Bermo_commune_02.jpg`. The footer carries the
 attribution inline; keep it if you swap the files.
 - Layout is checked at 390 / 1440 px with no horizontal overflow.
+
+### Texture credits (hero soil core)
+
+The hero soil block is textured with three CC0 scans from **Poly Haven**
+(`polyhaven.com`), resized to 768 px and re-encoded at quality 82:
+
+| Asset | Used for | Licence |
+| --- | --- | --- |
+| `brown_mud_leaves_01` | organic topsoil horizon and the top surface | CC0 |
+| `dry_mud_field_001` | dry clay subsoil | CC0 |
+| `gravelly_sand` | gravelly deep horizon, pebbles, crumbled clods | CC0 |
+
+Files live in `public/tex/` (`_diff`, `_nor_gl`, `_rough`). No attribution is
+required under CC0, but keep this table if you replace them.
