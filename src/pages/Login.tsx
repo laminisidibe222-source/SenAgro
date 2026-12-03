@@ -83,6 +83,12 @@ export default function Login() {
           </button>
         </div>
 
+        <div className="flex justify-end">
+          <Link to="/forgot" className="text-[11px] font-semibold text-ink/50 transition-colors hover:text-accent">
+            Mot de passe oublié ?
+          </Link>
+        </div>
+
         <button type="submit" disabled={loading} className="btn-gold w-full justify-center !bg-gold-400 !bg-none !py-3.5 !text-[13.5px] !shadow-[0_10px_24px_-18px_rgba(180,138,24,0.9)] hover:!translate-y-0 hover:!scale-100 disabled:opacity-60">
           {loading ? (
             <>

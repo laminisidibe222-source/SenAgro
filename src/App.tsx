@@ -9,6 +9,8 @@ import Pricing from "./pages/Pricing";
 import Dashboard from "./pages/Dashboard";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
+import Forgot from "./pages/Forgot";
+import Reset from "./pages/Reset";
 
 export default function App() {
   useEffect(() => {
@@ -33,6 +35,10 @@ export default function App() {
           <Route path="/" element={<PublicOnly><Landing /></PublicOnly>} />
           <Route path="/login" element={<PublicOnly><Login /></PublicOnly>} />
           <Route path="/signup" element={<PublicOnly><Signup /></PublicOnly>} />
+
+          {/* Récupération de compte : accessible connecté ou non, jeton dans l'URL */}
+          <Route path="/forgot" element={<Forgot />} />
+          <Route path="/reset" element={<Reset />} />
 
           {/* Compte : un visiteur est renvoyé vers l'inscription, puis ramené ici */}
           <Route path="/analyze" element={<RequireAuth to="/signup"><Analyze /></RequireAuth>} />
