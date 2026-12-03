@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, type LucideIcon } from "lucide-react";
 
 /**
  * Carte d'indicateur — soit la carte sombre mise en avant, soit une carte
@@ -11,6 +11,7 @@ export default function KpiCard({
   suffix,
   sub,
   badge,
+  trend,
   tone = "light",
 }: {
   icon: LucideIcon;
@@ -19,6 +20,8 @@ export default function KpiCard({
   suffix?: string;
   sub?: string;
   badge?: string;
+  /** Delta réel vs la période précédente ; masqué tant qu'il n'y a rien à comparer. */
+  trend?: { dir: "up" | "down"; label: string } | null;
   tone?: "light" | "dark";
 }) {
   const dark = tone === "dark";
@@ -68,6 +71,16 @@ export default function KpiCard({
         {value}
         {suffix && <span className={`text-xs font-semibold ${dark ? "text-white/45" : "text-ink/40"}`}>{suffix}</span>}
       </p>
+      {trend && (
+        <span
+          className={`relative mt-1.5 inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+            trend.dir === "up" ? "bg-leaf/12 text-leaf" : "bg-rose-500/10 text-rose-600"
+          }`}
+        >
+          {trend.dir === "up" ? <ArrowUpRight size={11} /> : <ArrowDownRight size={11} />}
+          {trend.label}
+        </span>
+      )}
       {sub && <p className={`relative mt-1.5 text-[11px] ${dark ? "text-white/50" : "text-ink/45"}`}>{sub}</p>}
     </div>
   );

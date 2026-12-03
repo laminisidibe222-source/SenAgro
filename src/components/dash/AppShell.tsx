@@ -217,7 +217,7 @@ export default function AppShell({
                 ? "Analyses illimitées, même moteur."
                 : used > limit
                   ? `${used} analyses ce mois · forfait limité à ${limit}`
-                  : `${used} analyse${used === 1 ? "" : "s"} ce mois · forfait ${limit}`}
+                  : `${used} analyse${used === 1 ? "" : "s"} ce mois · limite ${limit}`}
             </p>
             <Link
               to="/pricing"
