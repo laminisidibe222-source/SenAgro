@@ -410,7 +410,7 @@ export default function Dashboard() {
                     <p className="mt-0.5 text-[11.5px] text-ink/45">Vos derniers relevés, du plus ancien au plus récent</p>
                   </div>
                   <span className="mono flex items-center gap-1 rounded-full bg-ink/[0.05] px-2.5 py-1 text-[9.5px] uppercase tracking-[0.1em] text-ink/50">
-                    {shownPeriod} <ChevronDown size={11} />
+                    {shownPeriod}
                   </span>
                 </div>
                 <div className="mt-3 flex items-center gap-4 text-[10.5px] font-semibold text-ink/55">
@@ -513,7 +513,7 @@ export default function Dashboard() {
                       {used} / {limit === null ? "∞" : limit}
                     </span>
                   </div>
-                  <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-ink/[0.08]">
+                  <span className="mt-2 block h-2 overflow-hidden rounded-full bg-ink/[0.08]">
                     <span
                       className={`block h-full rounded-full ${limit !== null && used > limit ? "bg-rose-500" : "bg-ink/45"}`}
                       style={{ width: `${quotaPct}%` }}

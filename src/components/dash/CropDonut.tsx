@@ -1,4 +1,4 @@
-const COLORS = ["#F5C544", "#1B1813", "#9FBE97", "#C88F1C", "#D8CFBB", "#6B6353"];
+const COLORS = ["#F5C544", "#1B1813", "#9FBE97", "#8C6A28", "#D8CFBB", "#6B6353"];
 
 /**
  * Anneau des cultures + légende chiffrée. Chaque part est proportionnelle au
