@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, Play } from "lucide-react";
 import { Link } from "react-router-dom";
-import SoilSample from "../three/SoilSample";
+import FarmReactive from "../three/FarmReactive";
 
 export default function Hero() {
   const [ph, setPh] = useState(6.2);
@@ -19,11 +19,16 @@ export default function Hero() {
 
   return (
     <section className="relative min-h-[100svh] overflow-hidden">
-      {/* Legibility gradients */}
-      <div className="pointer-events-none absolute inset-0 z-[1] bg-[radial-gradient(ellipse_at_62%_45%,transparent_46%,rgba(250,248,242,0.55)_100%)] hidden sm:block" />
-      <div className="pointer-events-none absolute inset-y-0 left-0 z-[1] hidden w-full bg-gradient-to-r from-page via-page/85 to-transparent sm:block sm:w-[66%]" />
+      {/* Photo de ferme intégrée, relief 3D piloté au pointeur */}
+      <div className="absolute inset-0 z-0">
+        <FarmReactive />
+      </div>
+      {/* Scrims : papier à gauche (et en bas sur mobile) pour tenir le texte */}
+      <div className="pointer-events-none absolute inset-0 z-[1] bg-[linear-gradient(180deg,rgba(250,248,242,0.10)_0%,rgba(250,248,242,0.92)_34%,rgba(250,248,242,0.97)_64%,#FAF8F2_90%)] sm:bg-[linear-gradient(90deg,#FAF8F2_0%,#FAF8F2_46%,rgba(250,248,242,0.82)_54%,rgba(250,248,242,0.28)_62%,rgba(250,248,242,0)_72%)]" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-24 bg-gradient-to-b from-[#FAF8F2]/80 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-28 bg-gradient-to-t from-[#FAF8F2] to-transparent" />
 
-      <div className="relative z-[2] mx-auto flex max-w-7xl flex-col justify-center px-5 pb-2 pt-28 sm:min-h-[100svh] sm:px-8 sm:pb-16">
+      <div className="relative z-[2] mx-auto flex min-h-[100svh] max-w-7xl flex-col justify-center px-5 pb-10 pt-28 sm:px-8 sm:pb-16">
         <div className="mb-5 flex flex-wrap items-center gap-2">
           <p className="inline-flex w-fit items-center gap-2 rounded-full border border-gold-400/30 bg-gold-400/10 px-4 py-1.5 text-[10px] font-semibold uppercase tracking-[0.22em] text-accent">
             <span className="h-1.5 w-1.5 animate-pulse-soft rounded-full bg-gold-400" />
@@ -35,7 +40,7 @@ export default function Hero() {
           </p>
         </div>
 
-        <h1 className="font-display text-[clamp(2.5rem,6.4vw,4.35rem)] font-bold leading-[0.96] tracking-tight">
+        <h1 className="font-display text-[clamp(2.4rem,5.9vw,3.95rem)] font-bold leading-[0.96] tracking-tight">
           <span className="block text-ink">Arrêtez de deviner.</span>
           <span className="text-gradient-gold block">Commencez à croître.</span>
         </h1>
@@ -54,18 +59,13 @@ export default function Hero() {
           </a>
         </div>
 
-        <p className="mono mt-6 text-[10px] uppercase tracking-[0.25em] text-ink/60">
+        <p className="mono mt-6 text-[10px] uppercase tracking-[0.25em] text-ink/70">
           20 cultures · pH, humidité, sol, objectif · chaque score est expliqué
         </p>
       </div>
 
-      {/* Illustration 3D : bande sous le texte sur mobile, moitié droite dès 640 px */}
-      <div className="relative z-0 mx-auto h-[40svh] w-full max-w-7xl px-3 pb-6 sm:absolute sm:inset-y-0 sm:left-[49%] sm:right-0 sm:mx-0 sm:h-auto sm:w-auto sm:max-w-none sm:p-0">
-        <SoilSample />
-      </div>
-
       {/* Floating live recommendation card */}
-      <div className="absolute bottom-8 right-4 z-10 hidden sm:block">
+      <div className="absolute bottom-10 right-5 z-10 hidden sm:right-8 sm:block">
         <div className="glass animate-float-slow w-72 rounded-2xl p-4">
           <div className="flex items-center justify-between border-b border-ink/10 pb-2">
             <span className="mono text-[10px] uppercase tracking-widest text-accent">Exemple de lecture</span>
@@ -80,7 +80,7 @@ export default function Hero() {
             <div className="mono text-[9px] uppercase tracking-widest text-accent">Culture optimale</div>
             <div className="font-display text-lg font-bold text-ink">Soja <span className="text-accent">→</span></div>
           </div>
-          <p className="mono mt-2 text-[8px] uppercase tracking-widest text-ink/40">Illustration · vos chiffres dès la 1re analyse</p>
+          <p className="mono mt-2 text-[9px] uppercase tracking-[0.14em] text-ink/55">Exemple · vos chiffres dès la 1re analyse</p>
         </div>
       </div>
     </section>
