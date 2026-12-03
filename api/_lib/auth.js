@@ -52,7 +52,7 @@ export function sessionPayload(user) {
     email: user.email,
     name: user.name ?? "",
     // Toute réinitialisation de mot de passe périme les sessions ouvertes avant.
-    pca: Math.floor(new Date(user.password_changed_at ?? Date.now()).getTime() / 1000),
+    pca: new Date(user.password_changed_at ?? Date.now()).getTime(),
   });
   return {
     session: {
@@ -72,7 +72,7 @@ export async function requireAuth(req) {
     const payload = verifySessionToken(token);
     const user = await findUserById(payload.sub);
     if (!user) return { ok: false, status: 401, error: "Compte introuvable." };
-    const pca = Math.floor(new Date(user.password_changed_at ?? 0).getTime() / 1000);
+    const pca = new Date(user.password_changed_at ?? 0).getTime();
     if (typeof payload.pca !== "number" || payload.pca < pca)
       return { ok: false, status: 401, error: "Mot de passe modifié depuis : reconnectez-vous." };
     return { ok: true, user: { id: user.id, email: user.email, name: user.name ?? "" } };
