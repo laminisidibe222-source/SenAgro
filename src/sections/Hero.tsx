@@ -1,15 +1,15 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, Play } from "lucide-react";
 import { Link } from "react-router-dom";
-import SoilCore from "../three/SoilCore";
+import SoilSample from "../three/SoilSample";
 
 export default function Hero() {
   const [ph, setPh] = useState(6.2);
   const [moisture, setMoisture] = useState(41);
-  const [reduced, setReduced] = useState(false);
+
 
   useEffect(() => {
-    setReduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
     const id = setInterval(() => {
       setPh(() => +(6.1 + Math.random() * 0.25).toFixed(1));
       setMoisture(() => Math.round(37 + Math.random() * 9));
@@ -19,13 +19,11 @@ export default function Hero() {
 
   return (
     <section className="relative min-h-[100svh] overflow-hidden">
-      {/* 3D canvas background */}
-      <div className="absolute inset-0">{reduced ? <StaticCore /> : <SoilCore />}</div>
       {/* Legibility gradients */}
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgba(250,248,242,0.92)_100%)]" />
-      <div className="pointer-events-none absolute inset-y-0 left-0 w-full bg-gradient-to-r from-page via-page/70 to-transparent sm:w-2/3" />
+      <div className="pointer-events-none absolute inset-0 z-[1] bg-[radial-gradient(ellipse_at_62%_45%,transparent_46%,rgba(250,248,242,0.55)_100%)] hidden sm:block" />
+      <div className="pointer-events-none absolute inset-y-0 left-0 z-[1] hidden w-full bg-gradient-to-r from-page via-page/85 to-transparent sm:block sm:w-[66%]" />
 
-      <div className="relative mx-auto flex min-h-[100svh] max-w-7xl flex-col justify-center px-5 pb-16 pt-28 sm:px-8">
+      <div className="relative z-[2] mx-auto flex max-w-7xl flex-col justify-center px-5 pb-2 pt-28 sm:min-h-[100svh] sm:px-8 sm:pb-16">
         <div className="mb-5 flex flex-wrap items-center gap-2">
           <p className="inline-flex w-fit items-center gap-2 rounded-full border border-gold-400/30 bg-gold-400/10 px-4 py-1.5 text-[10px] font-semibold uppercase tracking-[0.22em] text-accent">
             <span className="h-1.5 w-1.5 animate-pulse-soft rounded-full bg-gold-400" />
@@ -37,7 +35,7 @@ export default function Hero() {
           </p>
         </div>
 
-        <h1 className="font-display text-[clamp(2.5rem,8vw,5.6rem)] font-bold leading-[0.96] tracking-tight">
+        <h1 className="font-display text-[clamp(2.5rem,6.4vw,4.35rem)] font-bold leading-[0.96] tracking-tight">
           <span className="block text-ink">Arrêtez de deviner.</span>
           <span className="text-gradient-gold block">Commencez à croître.</span>
         </h1>
@@ -61,6 +59,11 @@ export default function Hero() {
         </p>
       </div>
 
+      {/* Illustration 3D : bande sous le texte sur mobile, moitié droite dès 640 px */}
+      <div className="relative z-0 mx-auto h-[40svh] w-full max-w-7xl px-3 pb-6 sm:absolute sm:inset-y-0 sm:left-[49%] sm:right-0 sm:mx-0 sm:h-auto sm:w-auto sm:max-w-none sm:p-0">
+        <SoilSample />
+      </div>
+
       {/* Floating live recommendation card */}
       <div className="absolute bottom-8 right-4 z-10 hidden sm:block">
         <div className="glass animate-float-slow w-72 rounded-2xl p-4">
@@ -81,16 +84,5 @@ export default function Hero() {
         </div>
       </div>
     </section>
-  );
-}
-
-function StaticCore() {
-  return (
-    <div className="absolute inset-0 flex items-center justify-center">
-      <div className="relative h-64 w-64 rounded-full border border-gold-400/30 bg-[radial-gradient(circle_at_40%_35%,rgba(245,197,68,0.25),transparent_70%)]">
-        <div className="absolute inset-8 rounded-full border border-leaf/25 animate-leaf-sway" />
-        <div className="absolute inset-20 rounded-full border-2 border-gold-400/60 animate-leaf-sway" />
-      </div>
-    </div>
   );
 }
