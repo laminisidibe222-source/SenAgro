@@ -364,3 +364,33 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .srm-photo, .srm-result { transition: none; }
 }
+
+/* ── Cadre de compte (« football manager ») ──────────────────────── */
+.sa-canvas {
+  background:
+    radial-gradient(120% 90% at 4% 0%, #fbf3dc 0%, rgba(251, 243, 220, 0) 58%),
+    radial-gradient(90% 80% at 100% 6%, #e6efe2 0%, rgba(230, 239, 226, 0) 62%),
+    linear-gradient(140deg, #f4efe2 0%, #ece6d6 52%, #f0e8d6 100%);
+}
+
+.sa-frame {
+  border: 1px solid rgba(27, 24, 19, 0.06);
+  box-shadow: 0 30px 70px -60px rgba(27, 24, 19, 0.6);
+}
+
+@media (min-width: 640px) {
+  .sa-frame {
+    border-radius: 26px;
+    box-shadow:
+      0 50px 110px -70px rgba(27, 24, 19, 0.62),
+      0 1px 0 rgba(255, 255, 255, 0.7) inset;
+  }
+}
+
+/* carte standard du tableau de bord : bord très doux, pas d'ombre lourde */
+.sa-card {
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 18px 40px -34px rgba(27, 24, 19, 0.55);
+  border: 1px solid rgba(27, 24, 19, 0.06);
+}

@@ -24,8 +24,10 @@ const TOOLS = [
 ];
 
 /**
- * Account frame from the financial-dashboard reference: a floating white
- * sidebar with labelled groups and a dark upgrade card, cards on a warm canvas.
+ * Cadre de compte calqué sur le tableau de bord « football manager » : la page
+ * est un canevas pastel, l'application flotte dessus dans un seul cadre arrondi,
+ * la barre latérale vit dans ce cadre avec une pastille dorée pour l'onglet
+ * actif. Les couleurs restent celles de SenAgro (papier chaud, or, encre).
  */
 export default function AppShell({
   plan,
@@ -58,14 +60,53 @@ export default function AppShell({
     };
   }, [open]);
 
+  /** Onglet actif : pastille dorée pleine, comme la pastille teal de la référence. */
   const navClass = (active: boolean) =>
-    `flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-semibold transition-colors ${
-      active ? "bg-ink text-white shadow-[0_10px_24px_-18px_rgba(27,24,19,0.9)]" : "text-ink/65 hover:bg-ink/[0.05] hover:text-ink"
+    `flex items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-[13px] font-semibold transition-colors ${
+      active
+        ? "bg-gold-400 text-[#241a05] shadow-[0_10px_22px_-16px_rgba(27,24,19,0.85)]"
+        : "text-ink/60 hover:bg-ink/[0.05] hover:text-ink"
     }`;
 
+  const upgrade = (
+    <>
+      <div className="relative overflow-hidden rounded-[14px] bg-ink p-4 text-white">
+        <svg className="pointer-events-none absolute -bottom-9 -right-9 h-32 w-32 opacity-25" viewBox="0 0 120 120" aria-hidden>
+          <circle cx="60" cy="60" r="44" fill="none" stroke="#F5C544" strokeWidth="1" />
+          <circle cx="60" cy="60" r="30" fill="none" stroke="#F5C544" strokeWidth="1" />
+          <circle cx="60" cy="60" r="16" fill="#F5C544" fillOpacity="0.35" />
+        </svg>
+        <LogoMark size={24} tone="dark" />
+        <p className="mt-2.5 text-[13px] font-bold leading-tight">
+          {plan && plan.plan !== "free" ? `Forfait ${plan.limits.label}` : "Passer Pro"}
+        </p>
+        <p className="mt-1 text-[11px] leading-snug text-white/55">
+          {limit === null
+            ? "Analyses illimitées, même moteur."
+            : used > limit
+              ? `${used} analyses ce mois · forfait limité à ${limit}`
+              : `${used} analyse${used === 1 ? "" : "s"} ce mois · limite ${limit}`}
+        </p>
+        <Link
+          to="/pricing"
+          onClick={() => setOpen(false)}
+          className="mt-3 flex items-center justify-center gap-1 rounded-lg bg-gold-400 px-3 py-2 text-[11.5px] font-bold text-[#241a05] transition hover:bg-gold-300"
+        >
+          {plan && plan.plan !== "free" ? "Gérer le forfait" : "Passer Pro"} <ChevronRight size={13} />
+        </Link>
+      </div>
+      <button
+        onClick={onSignOut}
+        className="mt-2 flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-[12.5px] font-semibold text-ink/50 transition-colors hover:bg-rose-50 hover:text-rose-600"
+      >
+        <LogOut size={15} /> Déconnexion
+      </button>
+    </>
+  );
+
   return (
-    <div className="min-h-screen bg-[#E7E1D5] text-ink">
-      {/* mobile bar */}
+    <div className="sa-canvas min-h-screen text-ink">
+      {/* barre mobile */}
       <header className="sticky top-0 z-40 flex items-center gap-2 border-b border-ink/8 bg-card/95 px-3 py-2.5 backdrop-blur-md lg:hidden">
         <button
           onClick={() => setOpen(true)}
@@ -83,7 +124,7 @@ export default function AppShell({
         </Link>
       </header>
 
-      {/* drawer */}
+      {/* tiroir mobile */}
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <button aria-label="Fermer le menu" onClick={() => setOpen(false)} className="absolute inset-0 bg-ink/45 backdrop-blur-sm" />
@@ -99,13 +140,13 @@ export default function AppShell({
               </button>
             </div>
 
-            <p className="mono mt-6 text-[9px] uppercase tracking-[0.18em] text-ink/40">Menu</p>
+            <p className="mono mt-6 px-1 text-[9px] uppercase tracking-[0.18em] text-ink/40">Menu</p>
             <nav className="mt-2 flex flex-col gap-1" aria-label="Navigation du compte">
               {MENU.map(({ to, label, icon: Icon }) => (
                 <NavLink key={to} to={to} onClick={() => setOpen(false)} className={({ isActive }) => navClass(isActive)}>
                   {({ isActive }) => (
                     <>
-                      <Icon size={16} className={isActive ? "text-gold-300" : "text-ink/40"} />
+                      <Icon size={16} className={isActive ? "text-[#241a05]" : "text-ink/40"} />
                       {label}
                     </>
                   )}
@@ -113,11 +154,69 @@ export default function AppShell({
               ))}
             </nav>
 
-            <p className="mono mt-5 text-[9px] uppercase tracking-[0.18em] text-ink/40">Outils</p>
+            <p className="mono mt-5 px-1 text-[9px] uppercase tracking-[0.18em] text-ink/40">Outils</p>
             <nav className="mt-2 flex flex-col gap-1" aria-label="Outils">
               {TOOLS.map(({ to, label, icon: Icon, anchor }) =>
                 anchor ? (
                   <a key={to} href={`#${to}`} onClick={() => setOpen(false)} className={navClass(false)}>
+                    <Icon size={16} className="text-ink/40" />
+                    {label}
+                  </a>
+                ) : (
+                  <NavLink key={to} to={to} onClick={() => setOpen(false)} className={({ isActive }) => navClass(isActive)}>
+                    <Icon size={16} className="text-ink/40" />
+                    {label}
+                  </NavLink>
+                ),
+              )}
+            </nav>
+
+            <div className="mt-auto pt-4">
+              <div className="mb-3 flex items-center gap-2.5 rounded-xl px-1 py-1">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gold-400 text-[11px] font-extrabold text-[#241a05]">
+                  {initials}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-[12px] font-bold">{name || email.split("@")[0]}</p>
+                  <p className="truncate text-[10px] text-ink/45">{email}</p>
+                </div>
+              </div>
+              {upgrade}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* un seul cadre, posé sur le canevas */}
+      <div className="mx-auto w-full max-w-[1460px] sm:px-4 sm:py-4 lg:px-6 lg:py-6">
+        <div className="sa-frame flex min-h-[calc(100vh-1.5rem)] overflow-hidden bg-card lg:min-h-[calc(100vh-3rem)]">
+          <aside className="hidden w-[226px] shrink-0 flex-col border-r border-ink/[0.06] px-4 py-5 lg:flex">
+            <Link to="/dashboard" className="flex items-center gap-2.5 px-1">
+              <LogoMark size={34} />
+              <span className="font-display text-[16px] font-bold leading-none tracking-tight">
+                Sen<span className="text-accent">Agro</span>
+              </span>
+            </Link>
+
+            <p className="mono mt-7 px-1 text-[9px] uppercase tracking-[0.18em] text-ink/35">Pilotage</p>
+            <nav className="mt-2 flex flex-col gap-1" aria-label="Navigation du compte">
+              {MENU.map(({ to, label, icon: Icon }) => (
+                <NavLink key={to} to={to} className={({ isActive }) => navClass(isActive)}>
+                  {({ isActive }) => (
+                    <>
+                      <Icon size={16} className={isActive ? "text-[#241a05]" : "text-ink/40"} />
+                      {label}
+                    </>
+                  )}
+                </NavLink>
+              ))}
+            </nav>
+
+            <p className="mono mt-5 px-1 text-[9px] uppercase tracking-[0.18em] text-ink/35">Outils</p>
+            <nav className="mt-2 flex flex-col gap-1" aria-label="Outils">
+              {TOOLS.map(({ to, label, icon: Icon, anchor }) =>
+                anchor ? (
+                  <a key={to} href={`#${to}`} className={navClass(false)}>
                     <Icon size={16} className="text-ink/40" />
                     {label}
                   </a>
@@ -130,123 +229,11 @@ export default function AppShell({
               )}
             </nav>
 
-            <div className="mt-auto space-y-3">
-              <div className="rounded-2xl bg-ink p-4 text-white">
-                <p className="text-[13px] font-bold">
-                  {plan && plan.plan !== "free" ? "Forfait " + plan.limits.label : "Passer Pro"}
-                </p>
-                <p className="mt-0.5 text-[11px] text-white/55">
-                  {limit === null
-                    ? "Analyses illimitées"
-                    : used > limit
-                      ? `${used} analyses · quota ${limit} / mois`
-                      : `${used} / ${limit} analyses ce mois`}
-                </p>
-                <Link
-                  to="/pricing"
-                  onClick={() => setOpen(false)}
-                  className="mt-2.5 flex items-center justify-center gap-1 rounded-lg bg-gold-400 px-3 py-2 text-[11.5px] font-bold text-[#241a05]"
-                >
-                  {plan && plan.plan !== "free" ? "Gérer le forfait" : "Passer Pro"} <ChevronRight size={13} />
-                </Link>
-              </div>
-              <button
-                onClick={onSignOut}
-                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-semibold text-rose-600 hover:bg-rose-50"
-              >
-                <LogOut size={16} /> Déconnexion
-              </button>
-            </div>
-          </div>
+            <div className="mt-auto space-y-2">{upgrade}</div>
+          </aside>
+
+          <main className="min-w-0 flex-1 px-4 pb-8 pt-4 sm:px-6 sm:pb-6 sm:pt-6">{children}</main>
         </div>
-      )}
-
-      <div className="mx-auto flex w-full max-w-[1480px] gap-4 p-0 sm:p-4 lg:gap-5 lg:p-6">
-        {/* sidebar */}
-        <aside className="hidden w-[236px] shrink-0 flex-col rounded-[20px] bg-card p-4 ring-1 ring-ink/[0.06] lg:sticky lg:top-6 lg:flex lg:h-[calc(100vh-3rem)]">
-          <Link to="/dashboard" className="flex items-center gap-2.5 px-1 py-1">
-            <LogoMark size={38} />
-            <span className="font-display text-[17px] font-bold leading-none tracking-tight">
-              Sen<span className="text-accent">Agro</span>
-            </span>
-          </Link>
-
-          <p className="mono mt-6 px-1 text-[9px] uppercase tracking-[0.18em] text-ink/40">Menu</p>
-          <nav className="mt-2 flex flex-col gap-1" aria-label="Navigation du compte">
-            {MENU.map(({ to, label, icon: Icon }) => (
-              <NavLink key={to} to={to} className={({ isActive }) => navClass(isActive)}>
-                {({ isActive }) => (
-                  <>
-                    <Icon size={16} className={isActive ? "text-gold-300" : "text-ink/40"} />
-                    {label}
-                  </>
-                )}
-              </NavLink>
-            ))}
-          </nav>
-
-          <p className="mono mt-5 px-1 text-[9px] uppercase tracking-[0.18em] text-ink/40">Outils</p>
-          <nav className="mt-2 flex flex-col gap-1" aria-label="Outils">
-            {TOOLS.map(({ to, label, icon: Icon, anchor }) =>
-              anchor ? (
-                <a key={to} href={`#${to}`} className={navClass(false)}>
-                  <Icon size={16} className="text-ink/40" />
-                  {label}
-                </a>
-              ) : (
-                <NavLink key={to} to={to} className={({ isActive }) => navClass(isActive)}>
-                  <Icon size={16} className="text-ink/40" />
-                  {label}
-                </NavLink>
-              ),
-            )}
-          </nav>
-
-          <div className="relative mt-auto overflow-hidden rounded-[16px] bg-ink p-4 text-white">
-            <svg className="pointer-events-none absolute -bottom-8 -right-8 h-32 w-32 opacity-25" viewBox="0 0 120 120" aria-hidden>
-              <circle cx="60" cy="60" r="44" fill="none" stroke="#F5C544" strokeWidth="1" />
-              <circle cx="60" cy="60" r="30" fill="none" stroke="#F5C544" strokeWidth="1" />
-              <circle cx="60" cy="60" r="16" fill="#F5C544" fillOpacity="0.35" />
-            </svg>
-            <LogoMark size={26} tone="dark" />
-            <p className="mt-2.5 text-[13.5px] font-bold leading-tight">
-              {plan && plan.plan !== "free" ? `Forfait ${plan.limits.label}` : "Passer Pro"}
-            </p>
-            <p className="mt-1 text-[11px] leading-snug text-white/55">
-              {limit === null
-                ? "Analyses illimitées, même moteur."
-                : used > limit
-                  ? `${used} analyses ce mois · forfait limité à ${limit}`
-                  : `${used} analyse${used === 1 ? "" : "s"} ce mois · limite ${limit}`}
-            </p>
-            <Link
-              to="/pricing"
-              className="mt-3 flex items-center justify-center gap-1 rounded-lg bg-gold-400 px-3 py-2 text-[11.5px] font-bold text-[#241a05] transition hover:bg-gold-300"
-            >
-              {plan && plan.plan !== "free" ? "Gérer le forfait" : "Passer Pro"} <ChevronRight size={13} />
-            </Link>
-          </div>
-
-          <div className="mt-3 flex items-center gap-2.5 rounded-xl px-1 py-1">
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-gold-400 text-[11px] font-extrabold text-[#241a05]">
-              {initials}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[12px] font-bold">{name || email.split("@")[0]}</p>
-              <p className="truncate text-[10px] text-ink/45">{email}</p>
-            </div>
-            <button
-              onClick={onSignOut}
-              aria-label="Déconnexion"
-              title="Déconnexion"
-              className="grid h-8 w-8 place-items-center rounded-lg text-ink/40 hover:bg-rose-50 hover:text-rose-600"
-            >
-              <LogOut size={15} />
-            </button>
-          </div>
-        </aside>
-
-        <main className="min-w-0 flex-1 px-4 pb-8 pt-4 sm:px-0 sm:pb-0 sm:pt-0">{children}</main>
       </div>
     </div>
   );

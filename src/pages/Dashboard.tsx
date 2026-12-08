@@ -1,18 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  AlertTriangle,
   ArrowUpRight,
   CalendarDays,
+  CheckCircle2,
   ChevronDown,
+  FolderOpen,
   Layers,
   Plus,
   RefreshCw,
   Search,
   Sprout,
+  TrendingUp,
 } from "lucide-react";
 import AppShell from "../components/dash/AppShell";
-import KpiCard from "../components/dash/KpiCard";
 import GroupedBars from "../components/dash/GroupedBars";
 import CropDonut from "../components/dash/CropDonut";
 import { num, shortDate, type SavedAnalysis } from "../components/dash/types";
@@ -34,11 +35,29 @@ function statusOf(score: number | null | undefined) {
   return { label: "Limite", cls: "bg-rose-500/10 text-rose-600" };
 }
 
+/** Nom affiché : la localité quand le libellé en contient une. */
+const placeOf = (value: string | null | undefined) => {
+  const raw = (value ?? "").trim();
+  const after = raw.split("·").pop()?.trim();
+  return (after || raw || "Parcelle").replace(/^Parcelle\s+/i, "");
+};
+
+/** Deux initiales prises sur le nom de lieu, jamais sur « 12 ha ». */
+const initials = (value: string | null | undefined) =>
+  placeOf(value)
+    .split(/[\s·—-]+/)
+    .filter((w) => w && !/^\d+$/.test(w) && w.toLowerCase() !== "ha")
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase() || "—";
+
 /**
- * Tableau de bord — grammaire de la référence « Siohioma » : app dans un cadre,
- * barre latérale sombre, rangée de tuiles dont une carte d'alerte sombre,
- * liste de dossiers avec statuts, barres de suivi et anneau des cultures.
- * Chaque chiffre sort des dossiers de l'utilisateur, ou n'est pas affiché.
+ * Tableau de bord — grammaire de la référence « football manager » : un seul
+ * cadre flottant sur un canevas pastel, salutation + grand titre, colonne
+ * principale (dernier dossier façon fiche de match, dossiers récents façon
+ * classement) et rail droit (répartition des scores, quatre tuiles chiffrées,
+ * carte d'offre). Chaque chiffre vient des dossiers de l'utilisateur.
  */
 export default function Dashboard() {
   const { user, signOut } = useAuth();
@@ -86,8 +105,6 @@ export default function Dashboard() {
     const avgScore = scores.length ? Math.round(scores.reduce((s, n) => s + n, 0) / scores.length) : 0;
     const last = chronological.at(-1) ?? null;
 
-    // Delta honnête : les trois derniers relevés contre les trois précédents,
-    // uniquement quand les deux groupes existent.
     let delta: number | null = null;
     if (scores.length >= 4) {
       const recent = scores.slice(-3);
@@ -99,11 +116,23 @@ export default function Dashboard() {
       }
     }
 
-    const weakest = [...visible]
-      .filter((a) => (a.fit_score ?? 0) > 0)
-      .sort((a, b) => (a.fit_score ?? 0) - (b.fit_score ?? 0))[0] ?? null;
+    return { chronological, scores, totalHa, avgScore, last, delta };
+  }, [visible]);
 
-    return { chronological, scores, totalHa, avgScore, last, delta, weakest };
+  /** Bandes de compatibilité : quatre tranches, comptées sur les dossiers visibles. */
+  const bands = useMemo(() => {
+    let solid = 0;
+    let watch = 0;
+    let low = 0;
+    let none = 0;
+    for (const a of visible) {
+      const s = a.fit_score ?? 0;
+      if (s <= 0) none += 1;
+      else if (s >= 80) solid += 1;
+      else if (s >= 65) watch += 1;
+      else low += 1;
+    }
+    return { solid, watch, low, none, total: visible.length };
   }, [visible]);
 
   const crops = useMemo(() => {
@@ -134,7 +163,7 @@ export default function Dashboard() {
     () => [...filtered].sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at)),
     [filtered],
   );
-  const recentShown = showAll ? recent : recent.slice(0, 5);
+  const recentShown = showAll ? recent : recent.slice(0, 6);
 
   const completeness = useMemo(() => {
     if (!visible.length) return 0;
@@ -145,7 +174,6 @@ export default function Dashboard() {
   const used = plan?.analysesLast30d ?? rows.length;
   const limit = plan?.limits.analysesPer30d ?? null;
   const quotaPct = limit ? Math.min(100, Math.round((used / limit) * 100)) : 100;
-  const topCrops = crops.slice(0, 3);
 
   if (!user) return null;
 
@@ -156,13 +184,31 @@ export default function Dashboard() {
   const empty = analyses !== null && rows.length === 0;
   const shownPeriod = PERIODS.find((p) => p.id === period)?.label ?? "";
 
+  const last = stats.last;
+  const lastStatus = statusOf(last?.fit_score);
+  const bandRows = [
+    { key: "solid", label: "Solides", value: bands.solid, color: "#2F7D46" },
+    { key: "watch", label: "À surveiller", value: bands.watch, color: "#E5A834" },
+    { key: "low", label: "Limites", value: bands.low, color: "#D6455D" },
+    { key: "none", label: "Sans relevé", value: bands.none, color: "rgba(27,24,19,0.16)" },
+  ];
+  const bandMax = bands.total || 1;
+
+  const tiles = [
+    { icon: TrendingUp, tint: "#EFE3C4", ink: "#7A5A08", label: "Score moyen", value: stats.scores.length ? `${stats.avgScore}` : "—", suffix: stats.scores.length ? "/100" : "" },
+    { icon: Layers, tint: "#E3EBDD", ink: "#3f7a2c", label: "Surface suivie", value: num(stats.totalHa).toLocaleString("fr-FR", { maximumFractionDigits: 1 }), suffix: " ha" },
+    { icon: FolderOpen, tint: "#EAE3D6", ink: "#5b4a2a", label: "Dossiers", value: String(visible.length), suffix: "" },
+    { icon: CheckCircle2, tint: "#E6EFE4", ink: "#2F7D46", label: "Dossiers complets", value: `${completeness}`, suffix: " %" },
+  ];
+
   return (
     <AppShell plan={plan} email={user.email} name={user.name} onSignOut={() => { signOut(); navigate("/"); }}>
-      {/* barre haute */}
+      {/* ── En-tête : salutation, grand titre, actions ─────────────── */}
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="font-display text-[24px] font-bold leading-tight tracking-tight sm:text-[27px]">Tableau de bord</h1>
-          <p className="mt-0.5 text-[11.5px] text-ink/45">Vos parcelles, vos sols, vos cultures · {dateLabel}</p>
+          <p className="text-[12px] font-semibold text-accent">Bon retour, {firstName} 👋</p>
+          <h1 className="font-display mt-0.5 text-[25px] font-bold leading-tight tracking-tight sm:text-[30px]">Tableau de bord</h1>
+          <p className="mt-1 text-[11.5px] text-ink/45">{dateLabel}</p>
         </div>
 
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
@@ -172,7 +218,7 @@ export default function Dashboard() {
             <select
               value={period}
               onChange={(e) => setPeriod(e.target.value as Period)}
-              className="h-11 appearance-none sm:h-9 rounded-full bg-card pl-8 pr-7 text-[11.5px] font-semibold text-ink/75 ring-1 ring-ink/8 outline-none focus:ring-gold-400/70"
+              className="h-11 appearance-none rounded-full bg-card pl-8 pr-7 text-[11.5px] font-semibold text-ink/75 ring-1 ring-ink/8 outline-none focus:ring-gold-400/70 sm:h-10"
             >
               {PERIODS.map((p) => (
                 <option key={p.id} value={p.id}>{p.label}</option>
@@ -181,7 +227,7 @@ export default function Dashboard() {
             <ChevronDown size={12} className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-ink/35" />
           </label>
 
-          <div className="relative order-1 min-w-0 flex-1 sm:order-2 sm:flex-none">
+          <div className="relative order-1 w-full min-w-0 sm:order-2 sm:w-[186px]">
             <label htmlFor="dash-search" className="sr-only">Rechercher un dossier</label>
             <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink/35" />
             <input
@@ -189,7 +235,7 @@ export default function Dashboard() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Chercher une parcelle"
-              className="h-11 w-full sm:h-9 rounded-full bg-card pl-8 pr-3 text-[11.5px] text-ink placeholder-ink/35 ring-1 ring-ink/8 outline-none focus:ring-gold-400/70 sm:w-[180px]"
+              className="h-11 w-full rounded-full bg-card pl-8 pr-3 text-[11.5px] text-ink placeholder-ink/35 ring-1 ring-ink/8 outline-none focus:ring-gold-400/70 sm:h-9 sm:w-[180px]"
             />
           </div>
 
@@ -197,7 +243,7 @@ export default function Dashboard() {
             onClick={() => setReloadKey((k) => k + 1)}
             aria-label="Rafraîchir les dossiers"
             title="Rafraîchir"
-            className="order-3 grid h-11 w-11 shrink-0 sm:h-9 sm:w-9 place-items-center rounded-full bg-card text-ink/50 ring-1 ring-ink/8 transition-colors hover:text-accent"
+            className="order-3 grid h-11 w-11 shrink-0 place-items-center rounded-full bg-card text-ink/50 ring-1 ring-ink/8 transition-colors hover:text-accent sm:h-10 sm:w-10"
           >
             <RefreshCw size={14} className={fetching ? "animate-spin" : ""} />
           </button>
@@ -206,7 +252,7 @@ export default function Dashboard() {
             <span className="grid h-9 w-9 place-items-center rounded-full bg-ink text-[11px] font-extrabold text-gold-300">
               {(user.name || user.email).slice(0, 2).toUpperCase()}
             </span>
-            <div className="max-w-[150px]">
+            <div className="max-w-[140px]">
               <p className="truncate text-[12px] font-bold leading-tight">{user.name || firstName}</p>
               <p className="mono truncate text-[9.5px] uppercase tracking-[0.1em] text-ink/40">Connecté</p>
             </div>
@@ -214,7 +260,7 @@ export default function Dashboard() {
 
           <Link
             to="/analyze"
-            className="order-5 inline-flex h-11 shrink-0 sm:h-9 items-center gap-1.5 rounded-full bg-ink px-3.5 text-[11.5px] font-bold text-white shadow-[0_12px_24px_-18px_rgba(27,24,19,0.9)] transition-colors hover:bg-ink/90"
+            className="order-5 inline-flex h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-full bg-ink px-3.5 sm:w-auto text-[11.5px] font-bold text-white shadow-[0_12px_24px_-18px_rgba(27,24,19,0.9)] transition-colors hover:bg-ink/90 sm:h-10"
           >
             <Plus size={13} className="text-gold-300" /> Nouveau dossier
           </Link>
@@ -229,18 +275,25 @@ export default function Dashboard() {
       )}
 
       {pending && (
-        <div className="mt-4 grid gap-3 lg:grid-cols-3">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="h-[148px] animate-pulse rounded-2xl bg-card/70" />
-          ))}
-          <div className="h-[300px] animate-pulse rounded-2xl bg-card/70 lg:col-span-2" />
-          <div className="h-[300px] animate-pulse rounded-2xl bg-card/70" />
+        <div className="mt-4 grid gap-3 xl:grid-cols-[1.5fr_1fr]">
+          <div className="space-y-3">
+            <div className="h-[220px] animate-pulse rounded-[18px] bg-card/80" />
+            <div className="h-[260px] animate-pulse rounded-[18px] bg-card/80" />
+          </div>
+          <div className="space-y-3">
+            <div className="h-[150px] animate-pulse rounded-[18px] bg-card/80" />
+            <div className="grid grid-cols-2 gap-3">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="h-[92px] animate-pulse rounded-[18px] bg-card/80" />
+              ))}
+            </div>
+          </div>
         </div>
       )}
 
       {empty && (
-        <div className="mt-4 grid gap-3 xl:grid-cols-[1.55fr_1fr]">
-          <section className="relative overflow-hidden rounded-2xl bg-ink p-6 text-white">
+        <div className="mt-4 grid gap-3 xl:grid-cols-[1.5fr_1fr]">
+          <section className="relative overflow-hidden rounded-[18px] bg-ink p-6 text-white">
             <svg className="pointer-events-none absolute -right-12 -top-16 h-64 w-64 opacity-40" viewBox="0 0 200 200" aria-hidden>
               <circle cx="100" cy="100" r="60" fill="none" stroke="#F5C544" strokeOpacity="0.25" strokeWidth="1" />
               <circle cx="100" cy="100" r="88" fill="none" stroke="#F5C544" strokeOpacity="0.15" strokeWidth="1" />
@@ -266,7 +319,7 @@ export default function Dashboard() {
               { icon: CalendarDays, text: "Plan cultural daté sur 12 semaines" },
               { icon: Sprout, text: "Dossier conservé pour comparer vos saisons" },
             ].map(({ icon: Icon, text }) => (
-              <div key={text} className="flex items-center gap-2.5 rounded-xl bg-card p-3 ring-1 ring-ink/8">
+              <div key={text} className="flex items-center gap-2.5 rounded-[14px] bg-card p-3 ring-1 ring-ink/8">
                 <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-gold-400/15 text-accent">
                   <Icon size={14} />
                 </span>
@@ -279,270 +332,297 @@ export default function Dashboard() {
 
       {analyses !== null && rows.length > 0 && (
         <>
-          {/* rangée de tuiles */}
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <section className="relative overflow-hidden rounded-2xl bg-[linear-gradient(140deg,#22301b_0%,#1B1813_55%,#2B2A16_100%)] p-4 text-white ring-1 ring-white/10 sm:p-5">
-              <svg className="pointer-events-none absolute -right-6 -top-8 h-32 w-32 opacity-[0.16]" viewBox="0 0 120 120" aria-hidden>
-                <circle cx="60" cy="60" r="46" fill="none" stroke="#F5C544" strokeWidth="1" />
-                <circle cx="60" cy="60" r="26" fill="none" stroke="#F5C544" strokeWidth="1" />
-              </svg>
-              <div className="relative flex items-center gap-2">
-                <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#E2543B]/20 text-[#F2A184]">
-                  <AlertTriangle size={15} />
-                </span>
-                <div>
-                  <p className="mono text-[9px] uppercase tracking-[0.18em] text-white/50">Point d’attention</p>
-                  <p className="text-[10px] text-white/40">
-                    {stats.weakest ? shortDate(stats.weakest.created_at) : dateLabel}
-                  </p>
-                </div>
-              </div>
-              {stats.weakest ? (
-                <>
-                  <p className="relative mt-3 text-[13.5px] font-semibold leading-snug">
-                    {stats.weakest.parcel_name ?? "Parcelle"}
-                    <span className="mt-1 block text-[21px] font-bold leading-none text-gold-300">
-                      {stats.weakest.fit_score ?? 0}/100
-                    </span>
-                  </p>
-                  <p className="relative mt-1.5 truncate text-[11px] text-white/55">
-                    {(stats.weakest.recommendation?.crop ?? "Culture non renseignée")} · score le plus bas de la période
-                  </p>
-                  <Link to="/analyze" className="relative mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-gold-300 hover:underline">
-                    Voir ce qui bloque <ArrowUpRight size={11} />
-                  </Link>
-                </>
-              ) : (
-                <>
-                  <p className="relative mt-3 text-[13.5px] font-semibold leading-snug">Aucun score enregistré</p>
-                  <p className="relative mt-1.5 text-[11px] text-white/55">
-                    Les dossiers sans relevé de sol n’entrent pas dans les moyennes.
-                  </p>
-                </>
-              )}
-            </section>
-
-            <KpiCard
-              icon={Layers}
-              label="Surface suivie"
-              value={num(stats.totalHa).toLocaleString("fr-FR", { maximumFractionDigits: 1 })}
-              suffix=" ha"
-              badge={`${visible.length} dossier${visible.length === 1 ? "" : "s"}`}
-              sub={`${shownPeriod} · cumul des parcelles`}
-            />
-
-            <KpiCard
-              icon={Sprout}
-              label="Compatibilité moyenne"
-              value={stats.scores.length ? String(stats.avgScore) : "—"}
-              suffix={stats.scores.length ? "/100" : ""}
-              trend={
-                stats.delta === null
-                  ? null
-                  : { dir: stats.delta >= 0 ? "up" : "down", label: `${stats.delta >= 0 ? "+" : ""}${stats.delta} pts` }
-              }
-              sub={
-                stats.scores.length
-                  ? `Sur ${stats.scores.length} score${stats.scores.length === 1 ? "" : "s"} de la période`
-                  : "Renseignez un sol pour obtenir un score"
-              }
-            />
-          </div>
-
-          <div className="mt-4 grid gap-4 xl:grid-cols-[1.62fr_1fr]">
-            {/* colonne principale */}
-            <div className="min-w-0 space-y-4">
-              <section className="rounded-2xl bg-card p-4 ring-1 ring-ink/[0.07] sm:p-5">
+          <div className="mt-4 grid gap-3 xl:grid-cols-[1.52fr_1fr] xl:items-start">
+            {/* ── Colonne principale ─────────────────────────────── */}
+            <div className="min-w-0 space-y-3">
+              {/* Dernier dossier, façon fiche de match */}
+              <section className="sa-card p-4 sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <h2 className="font-display text-[17px] font-bold">Dossiers récents</h2>
-                    <p className="mt-0.5 text-[11.5px] text-ink/45">Vos parcelles analysées, du plus récent au plus ancien</p>
+                    <p className="mono text-[9.5px] uppercase tracking-[0.16em] text-ink/50">Dernier dossier</p>
+                    <h2 className="font-display mt-1 text-[16.5px] font-bold leading-tight">
+                      {last ? placeOf(last.parcel_name) : "Aucun dossier sur la période"}
+                    </h2>
+                    <p className="mt-0.5 text-[11px] text-ink/45">
+                      {last ? `${shortDate(last.created_at)} · ${shownPeriod.toLowerCase()}` : shownPeriod}
+                    </p>
                   </div>
-                  <Link to="/analyze" className="mono flex items-center gap-1 rounded-full bg-ink/[0.05] px-2.5 py-1 text-[9.5px] uppercase tracking-[0.1em] text-ink/55 hover:text-ink">
-                    Nouveau <Plus size={10} />
+                  {last && (
+                    <Link to="/analyze" className="inline-flex items-center gap-1 text-[11px] font-bold text-accent hover:underline">
+                      Ouvrir le plan <ArrowUpRight size={11} />
+                    </Link>
+                  )}
+                </div>
+
+                {last ? (
+                  <>
+                    <div className="mt-3 flex items-start justify-between gap-2 rounded-[16px] bg-[#F7F3E6] px-3 py-3.5">
+                      <div className="min-w-0 flex-1 text-center">
+                        <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-card text-[13px] font-extrabold text-ink ring-1 ring-ink/10">
+                          {initials(last.parcel_name)}
+                        </span>
+                        <p className="mt-1.5 truncate text-[11.5px] font-bold text-ink">
+                          {placeOf(last.parcel_name)}
+                        </p>
+                        <p className="mono truncate text-center text-[9px] uppercase tracking-[0.1em] text-ink/50">
+                          {last.hectares ? `${num(last.hectares)} ha` : "surface non renseignée"}
+                        </p>
+                      </div>
+
+                      <span
+                        className="mt-0.5 grid h-11 shrink-0 place-items-center rounded-full bg-gold-400 px-3 text-[12px] font-extrabold leading-none text-[#241a05] shadow-[0_10px_20px_-14px_rgba(122,90,8,0.9)]"
+                        title="Compatibilité sol / culture"
+                      >
+                        {last.fit_score != null ? `${Math.round(last.fit_score)}/100` : "—"}
+                      </span>
+
+                      <div className="min-w-0 flex-1 text-center">
+                        <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-ink text-[12px] font-extrabold text-gold-300">
+                          {initials(last.recommendation?.crop)}
+                        </span>
+                        <p className="mt-1.5 truncate text-[11.5px] font-bold text-ink">
+                          {last.recommendation?.crop ?? "Culture non renseignée"}
+                        </p>
+                        <p className="mono truncate text-center text-[9px] uppercase tracking-[0.1em] text-ink/50">recommandation</p>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-ink/55">
+                      <span className="inline-flex items-center gap-1.5">
+                        <CalendarDays size={12} /> {shortDate(last.created_at)}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Sprout size={12} /> {last.recommendation?.crop ?? "culture non renseignée"}
+                      </span>
+                      <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold ${lastStatus.cls}`}>
+                        {lastStatus.label}
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <p className="mt-3 text-[12px] text-ink/50">
+                    Aucun dossier sur « {shownPeriod.toLowerCase()} ». Élargissez la période ou créez une analyse.
+                  </p>
+                )}
+
+              </section>
+
+              {/* Dossiers récents, façon classement */}
+              <section className="sa-card overflow-hidden">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 sm:px-5">
+                  <div>
+                    <h2 className="font-display text-[16px] font-bold">Dossiers récents</h2>
+                    <p className="mt-0.5 text-[11px] text-ink/45">Du plus récent au plus ancien</p>
+                  </div>
+                  <Link to="/analyze" className="inline-flex items-center gap-1 text-[11px] font-bold text-accent hover:underline">
+                    Tout voir <ArrowUpRight size={11} />
                   </Link>
                 </div>
 
-                <ul className="mt-3 divide-y divide-ink/[0.06]">
+                <div className="mono mt-3 hidden grid-cols-[1.5fr_1fr_62px_88px] gap-2 px-4 pb-1.5 text-[8.5px] uppercase tracking-[0.12em] text-ink/35 sm:grid sm:px-5">
+                  <span>Parcelle</span>
+                  <span>Culture</span>
+                  <span className="text-right">Score</span>
+                  <span className="text-right">Statut</span>
+                </div>
+
+                <ul>
                   {recentShown.map((row) => {
                     const st = statusOf(row.fit_score);
                     return (
-                      <li key={row.id} className="flex items-center gap-3 py-2.5">
-                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gold-400/15 text-accent">
-                          <Sprout size={15} />
+                      <li
+                        key={row.id}
+                        className="grid grid-cols-[1fr_auto] items-center gap-2 border-t border-ink/[0.05] px-4 py-2.5 sm:grid-cols-[1.5fr_1fr_62px_88px] sm:px-5"
+                      >
+                        <span className="flex min-w-0 items-center gap-2">
+                          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-gold-400/15 text-[9px] font-extrabold text-accent">
+                            {initials(row.parcel_name)}
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block truncate text-[12px] font-semibold text-ink/85">{row.parcel_name ?? "Parcelle"}</span>
+                            <span className="mono block truncate text-[9.5px] uppercase tracking-[0.08em] text-ink/35 sm:hidden">
+                              {row.recommendation?.crop ?? "culture —"} · {shortDate(row.created_at)}
+                            </span>
+                          </span>
                         </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-[12.5px] font-semibold text-ink/85">{row.parcel_name ?? "Parcelle"}</p>
-                          <p className="truncate text-[10.5px] text-ink/45">
-                            {shortDate(row.created_at)} · {row.recommendation?.crop ?? "culture non renseignée"}
-                          </p>
-                        </div>
-                        <span className="mono hidden text-[11px] font-bold text-ink/60 sm:block">
-                          {row.fit_score != null ? `${Math.round(row.fit_score)}/100` : "—"}
+                        <span className="hidden truncate text-[11.5px] text-ink/60 sm:block">{row.recommendation?.crop ?? "—"}</span>
+                        <span className="mono hidden text-right text-[11px] font-bold text-ink/60 sm:block">
+                          {row.fit_score != null ? Math.round(row.fit_score) : "—"}
                         </span>
-                        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${st.cls}`}>{st.label}</span>
+                        <span className="flex items-center justify-end gap-1.5">
+                          <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${st.cls}`}>{st.label}</span>
+                        </span>
                       </li>
                     );
                   })}
                   {!recent.length && (
-                    <li className="py-4 text-[12px] text-ink/50">
+                    <li className="border-t border-ink/[0.05] px-4 py-4 text-[12px] text-ink/50 sm:px-5">
                       Aucun dossier ne correspond à « {query.trim()} ».{" "}
                       <button onClick={() => setQuery("")} className="font-bold text-accent">Effacer</button>
                     </li>
                   )}
                 </ul>
 
-                {recent.length > 5 && (
+                {recent.length > 6 && (
                   <button
                     onClick={() => setShowAll((v) => !v)}
-                    className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-ink/[0.04] py-2 text-[11.5px] font-bold text-ink/70 transition-colors hover:bg-ink/[0.07] hover:text-ink"
+                    className="flex w-full items-center justify-center gap-1.5 border-t border-ink/[0.05] py-2.5 text-[11.5px] font-bold text-ink/60 transition-colors hover:bg-ink/[0.03] hover:text-ink"
                   >
                     {showAll ? "Réduire la liste" : `Voir les ${recent.length} dossiers`}
                     <ChevronDown size={12} className={showAll ? "rotate-180 transition-transform" : "transition-transform"} />
                   </button>
                 )}
               </section>
-
-              <section className="rounded-2xl bg-card p-4 ring-1 ring-ink/[0.07] sm:p-5">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <h2 className="font-display text-[17px] font-bold">Compatibilité et humidité</h2>
-                    <p className="mt-0.5 text-[11.5px] text-ink/45">Vos derniers relevés, du plus ancien au plus récent</p>
-                  </div>
-                  <span className="mono flex items-center gap-1 rounded-full bg-ink/[0.05] px-2.5 py-1 text-[9.5px] uppercase tracking-[0.1em] text-ink/50">
-                    {shownPeriod}
-                  </span>
-                </div>
-                <div className="mt-3 flex items-center gap-4 text-[10.5px] font-semibold text-ink/55">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-gold-400" /> Compatibilité
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-[#9FBE97]" /> Humidité %
-                  </span>
-                </div>
-                <div className="mt-2 overflow-hidden">
-                  <GroupedBars analyses={filtered.length ? filtered : visible} />
-                </div>
-              </section>
-
-              <section id="aide" className="rounded-2xl bg-card p-4 ring-1 ring-ink/[0.07] sm:p-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="mono text-[9px] uppercase tracking-[0.16em] text-ink/40">Comment lire ce tableau</p>
-                  <Link to="/analyze" className="inline-flex items-center gap-1 text-[11px] font-bold text-accent hover:underline">
-                    Ajouter un relevé <ArrowUpRight size={11} />
-                  </Link>
-                </div>
-                <p className="mt-1.5 max-w-2xl text-[11.5px] leading-relaxed text-ink/60">
-                  Chaque chiffre vient de vos propres dossiers. Un dossier sans relevé de sol n’entre pas dans
-                  la moyenne, et une période sans données s’affiche vide plutôt que d’être comblée : aucune
-                  donnée n’est inventée.
-                </p>
-              </section>
             </div>
 
-            {/* rail droit */}
-            <div className="min-w-0 space-y-4">
-              <section className="rounded-2xl bg-[linear-gradient(160deg,#F3EEDF_0%,#E4EBDC_100%)] p-4 ring-1 ring-ink/[0.06] sm:p-5">
+            {/* ── Rail droit ─────────────────────────────────────── */}
+            <div className="min-w-0 space-y-3">
+              {/* Répartition des scores */}
+              <section className="sa-card p-4 sm:p-5">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h2 className="font-display text-[17px] font-bold">Répartition des cultures</h2>
-                    <p className="mt-0.5 text-[11.5px] text-ink/50">Ce que le moteur recommande chez vous</p>
+                    <h2 className="font-display text-[16px] font-bold">Répartition des scores</h2>
+                    <p className="mt-0.5 text-[11px] text-ink/45">{shownPeriod}</p>
                   </div>
-                  <span className="mono rounded-full bg-white/70 px-2.5 py-1 text-[9.5px] uppercase tracking-[0.1em] text-ink/50">
-                    {shownPeriod}
+                  <span className="mono rounded-full bg-ink/[0.05] px-2 py-0.5 text-[10px] font-bold text-ink/50">
+                    {bands.total} dossier{bands.total === 1 ? "" : "s"}
                   </span>
                 </div>
-                <div className="mt-4">
-                  {crops.length ? (
-                    <CropDonut rows={crops} size={150} />
-                  ) : (
-                    <p className="text-[12px] text-ink/50">Aucune culture recommandée pour l’instant.</p>
-                  )}
-                </div>
-                {crops.length === 1 && (
-                  <p className="mt-3 rounded-xl bg-white/60 px-3 py-2 text-[10.5px] leading-snug text-ink/50">
-                    Une seule culture : la répartition se dessine dès le deuxième dossier.
-                  </p>
-                )}
-              </section>
 
-              <section className="rounded-2xl bg-card p-4 ring-1 ring-ink/[0.07] sm:p-5">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h2 className="font-display text-[17px] font-bold">Ce que vous suivez</h2>
-                    <p className="mt-0.5 text-[11.5px] text-ink/45">Comptes réels de vos dossiers</p>
-                  </div>
+                <div className="mt-3 flex h-2.5 w-full overflow-hidden rounded-full bg-ink/[0.06]" role="img" aria-label="Répartition des dossiers par bande de compatibilité">
+                  {bandRows.map((b) => (
+                    <span key={b.key} style={{ width: `${(b.value / bandMax) * 100}%`, background: b.color }} />
+                  ))}
                 </div>
 
-                <div className="mt-4 space-y-3">
-                  <div>
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-[11.5px] font-semibold text-ink/70">Dossiers complets</span>
-                      <span className="mono text-[10px] font-bold text-accent">{completeness} %</span>
-                    </div>
-                    <span className="mt-1 block h-2 overflow-hidden rounded-full bg-ink/[0.07]">
-                      <span className="block h-full rounded-full bg-gold-500" style={{ width: `${Math.max(3, completeness)}%` }} />
-                    </span>
-                    <p className="mt-1 text-[10px] text-ink/40">pH + humidité + sol renseignés</p>
-                  </div>
-
-                  {topCrops.map((c) => (
-                    <div key={c.crop}>
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="truncate text-[11.5px] font-semibold text-ink/70">{c.crop}</span>
-                        <span className="mono text-[10px] font-bold text-ink/50">
-                          {c.count} · {Math.round((c.count / Math.max(visible.length, 1)) * 100)} %
-                        </span>
-                      </div>
-                      <span className="mt-1 block h-2 overflow-hidden rounded-full bg-ink/[0.07]">
-                        <span
-                          className="block h-full rounded-full bg-[#9FBE97]"
-                          style={{ width: `${Math.max(4, Math.round((c.count / Math.max(visible.length, 1)) * 100))}%` }}
-                        />
-                      </span>
+                <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-4">
+                  {bandRows.filter((b) => b.value > 0).map((b) => (
+                    <div key={b.key}>
+                      <p className="mono truncate text-[8.5px] uppercase tracking-[0.08em] text-ink/50">{b.label}</p>
+                      <p className="font-display mt-0.5 text-[17px] font-bold leading-none tabular-nums">{b.value}</p>
                     </div>
                   ))}
-                  {!topCrops.length && <p className="text-[11.5px] text-ink/45">Aucune culture suivie.</p>}
                 </div>
 
-                <div className="mt-4 rounded-xl bg-ink/[0.04] px-3 py-2.5">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-[10.5px] font-semibold text-ink/55">Forfait du mois</span>
-                    <span className="mono text-[10.5px] font-bold text-ink/70">
-                      {used} / {limit === null ? "∞" : limit}
-                    </span>
-                  </div>
-                  <span className="mt-2 block h-2 overflow-hidden rounded-full bg-ink/[0.08]">
-                    <span
-                      className={`block h-full rounded-full ${limit !== null && used > limit ? "bg-rose-500" : "bg-ink/45"}`}
-                      style={{ width: `${quotaPct}%` }}
-                    />
+                <div className="mt-3 flex items-center justify-between gap-2 border-t border-ink/[0.06] pt-2.5 text-[10.5px] text-ink/50">
+                  <span>Moyenne de la période</span>
+                  <span className="mono font-bold text-ink/70">
+                    {stats.scores.length ? `${stats.avgScore}/100` : "—"}
+                    {stats.delta !== null && (
+                      <span className={stats.delta >= 0 ? "ml-1.5 text-[#3f7a2c]" : "ml-1.5 text-rose-600"}>
+                        {stats.delta >= 0 ? "+" : ""}
+                        {stats.delta}
+                      </span>
+                    )}
                   </span>
                 </div>
               </section>
 
-              <section className="relative overflow-hidden rounded-2xl bg-[linear-gradient(150deg,#EDE6CF_0%,#DCE7D2_100%)] p-4 ring-1 ring-ink/[0.06] sm:p-5">
-                <svg className="pointer-events-none absolute -right-6 -top-6 h-24 w-24 text-gold-500/50" viewBox="0 0 100 100" aria-hidden>
-                  <path d="M50 4 61 36 95 38 68 58 77 92 50 71 23 92 32 58 5 38 39 36Z" fill="currentColor" opacity="0.35" />
+              {/* Quatre tuiles chiffrées */}
+              <div className="grid grid-cols-2 gap-3">
+                {tiles.map(({ icon: Icon, tint, ink, label, value, suffix }) => (
+                  <div key={label} className="sa-card p-3.5 sm:p-4">
+                    <span className="grid h-9 w-9 place-items-center rounded-full" style={{ background: tint, color: ink }}>
+                      <Icon size={16} />
+                    </span>
+                    <p className="mono mt-2 truncate text-[8.5px] uppercase tracking-[0.1em] text-ink/50">{label}</p>
+                    <p className="font-display mt-1 text-[20px] font-bold leading-none tabular-nums">
+                      {value}
+                      {suffix && <span className="ml-0.5 text-[11px] font-semibold text-ink/40">{suffix}</span>}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              {/* Offre */}
+              <section className="relative overflow-hidden rounded-[18px] bg-[linear-gradient(150deg,#22301b_0%,#1B1813_55%,#2B2A16_100%)] p-4 text-white sm:p-5">
+                <svg className="pointer-events-none absolute -right-8 -top-10 h-36 w-36 opacity-20" viewBox="0 0 120 120" aria-hidden>
+                  <circle cx="60" cy="60" r="46" fill="none" stroke="#F5C544" strokeWidth="1" />
+                  <circle cx="60" cy="60" r="26" fill="none" stroke="#F5C544" strokeWidth="1" />
                 </svg>
-                <p className="mono relative text-[9px] uppercase tracking-[0.18em] text-ink/45">Aller plus loin</p>
-                <h2 className="font-display relative mt-1.5 text-[17px] font-bold leading-snug">
+                <p className="mono relative text-[9px] uppercase tracking-[0.18em] text-white/45">Aller plus loin</p>
+                <h2 className="font-display relative mt-1.5 text-[16px] font-bold leading-snug">
                   {plan && plan.plan !== "free" ? `Forfait ${plan.limits.label} actif` : "Plus de dossiers, même moteur"}
                 </h2>
-                <p className="relative mt-1 max-w-[240px] text-[11.5px] leading-relaxed text-ink/55">
+                <p className="relative mt-1 max-w-[240px] text-[11.5px] leading-relaxed text-white/70">
                   {limit === null
                     ? "Analyses illimitées, historique complet et export des plans culturaux."
                     : `Votre forfait autorise ${limit} analyse${limit === 1 ? "" : "s"} par mois. Pro lève la limite.`}
                 </p>
+
+                <div className="relative mt-3">
+                  <div className="flex items-baseline justify-between gap-2 text-[10px] text-white/65">
+                    <span>{limit !== null && used > limit ? "Quota dépassé" : "Forfait du mois"}</span>
+                    <span className="mono font-bold text-white/80">{used} / {limit === null ? "∞" : limit}</span>
+                  </div>
+                  <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-white/15">
+                    <span
+                      className={`block h-full rounded-full ${limit !== null && used > limit ? "bg-rose-400" : "bg-gold-400"}`}
+                      style={{ width: `${quotaPct}%` }}
+                    />
+                  </span>
+                </div>
+
                 <Link
                   to="/pricing"
-                  className="relative mt-3 inline-flex items-center gap-1 rounded-lg bg-ink px-3 py-2 text-[11.5px] font-bold text-white hover:bg-ink/90"
+                  className="relative mt-3 inline-flex items-center gap-1 rounded-lg bg-gold-400 px-3 py-2 text-[11.5px] font-bold text-[#241a05] transition hover:bg-gold-300"
                 >
-                  {plan && plan.plan !== "free" ? "Gérer le forfait" : "Passer Pro"} <ArrowUpRight size={12} className="text-gold-300" />
+                  {plan && plan.plan !== "free" ? "Gérer le forfait" : "Passer Pro"} <ArrowUpRight size={12} />
                 </Link>
               </section>
             </div>
+          </div>
+
+          {/* ── Relevés et cultures ──────────────────────────────── */}
+          <div className="mt-3 grid gap-3 xl:grid-cols-[1.52fr_1fr]">
+            <section id="aide" className="sa-card p-4 sm:p-5">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h2 className="font-display text-[16px] font-bold">Compatibilité et humidité</h2>
+                  <p className="mt-0.5 text-[11px] text-ink/45">Vos derniers relevés, du plus ancien au plus récent</p>
+                </div>
+                <span className="mono flex items-center gap-1 rounded-full bg-ink/[0.05] px-2.5 py-1 text-[9.5px] uppercase tracking-[0.1em] text-ink/50">
+                  {shownPeriod}
+                </span>
+              </div>
+              <div className="mt-2.5 flex items-center gap-4 text-[10.5px] font-semibold text-ink/55">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-gold-400" /> Compatibilité
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-[#9FBE97]" /> Humidité %
+                </span>
+              </div>
+              <div className="mt-2 overflow-hidden">
+                <GroupedBars analyses={filtered.length ? filtered : visible} />
+              </div>
+              <p className="mt-3 border-t border-ink/[0.06] pt-2.5 text-[10.5px] leading-relaxed text-ink/45">
+                Chaque chiffre vient de vos propres dossiers. Un dossier sans relevé n’entre pas dans la
+                moyenne, et une période sans données s’affiche vide plutôt que d’être comblée : aucune donnée
+                n’est inventée.
+              </p>
+            </section>
+
+            <section className="sa-card p-4 sm:p-5">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h2 className="font-display text-[16px] font-bold">Répartition des cultures</h2>
+                  <p className="mt-0.5 text-[11px] text-ink/45">Ce que le moteur recommande chez vous</p>
+                </div>
+              </div>
+              <div className="mt-3">
+                {crops.length ? (
+                  <CropDonut rows={crops} size={150} />
+                ) : (
+                  <p className="text-[12px] text-ink/50">Aucune culture recommandée pour l’instant.</p>
+                )}
+              </div>
+              {crops.length === 1 && (
+                <p className="mt-3 rounded-xl bg-ink/[0.03] px-3 py-2 text-[10.5px] leading-snug text-ink/50">
+                  Une seule culture : la répartition se dessine dès le deuxième dossier.
+                </p>
+              )}
+            </section>
           </div>
         </>
       )}
