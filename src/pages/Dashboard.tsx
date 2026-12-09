@@ -32,7 +32,7 @@ function statusOf(score: number | null | undefined) {
   if (score == null || score <= 0) return { label: "Sans relevé", cls: "bg-ink/[0.06] text-ink/50" };
   if (score >= 80) return { label: "Solide", cls: "bg-leaf/15 text-[#3f7a2c]" };
   if (score >= 65) return { label: "À surveiller", cls: "bg-gold-400/30 text-[#7a5407]" };
-  return { label: "Limite", cls: "bg-rose-500/10 text-rose-600" };
+  return { label: "Limite", cls: "bg-rose-500/15 text-rose-700" };
 }
 
 /** Nom affiché : la localité quand le libellé en contient une. */
@@ -179,7 +179,16 @@ export default function Dashboard() {
 
   const rawDate = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const dateLabel = rawDate.charAt(0).toUpperCase() + rawDate.slice(1);
-  const firstName = (user.name || user.email.split("@")[0] || "").split(" ")[0];
+  const rawName = (user.name || "").trim();
+  const fromEmail = (user.email.split("@")[0] || "").replace(/[._-]+/g, " ");
+  const displayName =
+    rawName ||
+    fromEmail
+      .split(" ")
+      .filter(Boolean)
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(" ");
+  const firstName = (displayName || "à vous").split(" ")[0];
   const pending = fetching && analyses === null;
   const empty = analyses !== null && rows.length === 0;
   const shownPeriod = PERIODS.find((p) => p.id === period)?.label ?? "";
@@ -206,8 +215,7 @@ export default function Dashboard() {
       {/* ── En-tête : salutation, grand titre, actions ─────────────── */}
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[12px] font-semibold text-accent">Bon retour, {firstName} 👋</p>
-          <h1 className="font-display mt-0.5 text-[25px] font-bold leading-tight tracking-tight sm:text-[30px]">Tableau de bord</h1>
+          <h1 className="font-display text-[25px] font-bold leading-tight tracking-tight sm:text-[30px]">Tableau de bord</h1>
           <p className="mt-1 text-[11.5px] text-ink/45">{dateLabel}</p>
         </div>
 
@@ -218,7 +226,7 @@ export default function Dashboard() {
             <select
               value={period}
               onChange={(e) => setPeriod(e.target.value as Period)}
-              className="h-11 appearance-none rounded-full bg-card pl-8 pr-7 text-[11.5px] font-semibold text-ink/75 ring-1 ring-ink/8 outline-none focus:ring-gold-400/70 sm:h-10"
+              className="h-11 appearance-none rounded-full bg-white pl-8 pr-7 text-[11.5px] font-semibold text-ink/75 ring-1 ring-ink/8 outline-none focus:ring-gold-400/70 sm:h-10"
             >
               {PERIODS.map((p) => (
                 <option key={p.id} value={p.id}>{p.label}</option>
@@ -235,7 +243,7 @@ export default function Dashboard() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Chercher une parcelle"
-              className="h-11 w-full rounded-full bg-card pl-8 pr-3 text-[11.5px] text-ink placeholder-ink/35 ring-1 ring-ink/8 outline-none focus:ring-gold-400/70 sm:h-9 sm:w-[180px]"
+              className="h-11 w-full rounded-full bg-white pl-8 pr-3 text-[11.5px] text-ink placeholder-ink/35 ring-1 ring-ink/8 outline-none focus:ring-gold-400/70 sm:h-9 sm:w-[180px]"
             />
           </div>
 
@@ -243,7 +251,7 @@ export default function Dashboard() {
             onClick={() => setReloadKey((k) => k + 1)}
             aria-label="Rafraîchir les dossiers"
             title="Rafraîchir"
-            className="order-3 grid h-11 w-11 shrink-0 place-items-center rounded-full bg-card text-ink/50 ring-1 ring-ink/8 transition-colors hover:text-accent sm:h-10 sm:w-10"
+            className="order-3 grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-ink/50 ring-1 ring-ink/8 transition-colors hover:text-accent sm:h-10 sm:w-10"
           >
             <RefreshCw size={14} className={fetching ? "animate-spin" : ""} />
           </button>
@@ -253,7 +261,7 @@ export default function Dashboard() {
               {(user.name || user.email).slice(0, 2).toUpperCase()}
             </span>
             <div className="max-w-[140px]">
-              <p className="truncate text-[12px] font-bold leading-tight">{user.name || firstName}</p>
+              <p className="truncate text-[12px] font-bold leading-tight">{displayName || firstName}</p>
               <p className="mono truncate text-[9.5px] uppercase tracking-[0.1em] text-ink/40">Connecté</p>
             </div>
           </div>
@@ -267,6 +275,47 @@ export default function Dashboard() {
         </div>
       </header>
 
+      {/* Carte d'accueil orange (réf. « Hello Sophia ! ») */}
+      <section className="sa-hero relative mt-4 overflow-hidden rounded-[22px] px-5 py-5 sm:px-6 sm:py-6">
+        <div className="relative z-10 max-w-[62%] sm:max-w-[58%]">
+          <p className="font-display text-[20px] font-bold leading-tight sm:text-[24px]">
+            Bonjour {firstName} 👋
+          </p>
+          <p className="mt-1.5 text-[12px] leading-relaxed text-[#3a2600]/75 sm:text-[12.5px]">
+            {rows.length > 0
+              ? `${rows.length} dossier${rows.length > 1 ? "s" : ""} suivi${rows.length > 1 ? "s" : ""} · score moyen ${stats.scores.length ? `${stats.avgScore}/100` : "en attente"} · ${num(stats.totalHa).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} ha cartographiés.`
+              : "Décrivez une parcelle une seule fois : SenAgro en déduit la culture la plus adaptée et explique chaque point du score."}
+          </p>
+          <Link
+            to="/analyze"
+            className="mt-3.5 inline-flex items-center gap-1.5 rounded-full bg-[#252126] px-4 py-2 text-[11.5px] font-bold text-white transition-colors hover:bg-[#3a343c]"
+          >
+            <Plus size={13} className="text-gold-300" /> Analyser une parcelle
+          </Link>
+        </div>
+
+        {/* illustration à plat : soleil, collines, sillons — pas de photo inventée */}
+        <svg
+          className="pointer-events-none absolute -bottom-2 right-0 h-[120%] w-[46%] max-w-[320px]"
+          viewBox="0 0 220 180"
+          aria-hidden
+        >
+          <circle cx="150" cy="52" r="26" fill="#FFD983" />
+          <circle cx="150" cy="52" r="38" fill="#FFD983" fillOpacity="0.35" />
+          <path d="M-10 132c40-26 74-26 116-6 30 14 64 16 114 2v56H-10z" fill="#E4C07A" />
+          <path d="M-10 150c46-18 82-18 122 0 26 12 58 14 96 4v30H-10z" fill="#C9A263" />
+          <g stroke="#8A6A32" strokeWidth="3" strokeLinecap="round" opacity="0.55">
+            <path d="M24 168h44" />
+            <path d="M86 174h44" />
+            <path d="M148 168h40" />
+          </g>
+          <g fill="#2F7D46">
+            <path d="M46 138c0-9 5-15 11-18 0 10-3 16-11 18z" />
+            <path d="M46 138c-6-4-9-10-9-18 8 3 11 9 9 18z" />
+          </g>
+        </svg>
+      </section>
+
       {failed && (
         <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-[12px] text-rose-700">
           <p className="font-semibold">Impossible de charger vos dossiers.</p>
@@ -277,14 +326,14 @@ export default function Dashboard() {
       {pending && (
         <div className="mt-4 grid gap-3 xl:grid-cols-[1.5fr_1fr]">
           <div className="space-y-3">
-            <div className="h-[220px] animate-pulse rounded-[18px] bg-card/80" />
-            <div className="h-[260px] animate-pulse rounded-[18px] bg-card/80" />
+            <div className="h-[220px] animate-pulse rounded-[20px] bg-white/80" />
+            <div className="h-[260px] animate-pulse rounded-[20px] bg-white/80" />
           </div>
           <div className="space-y-3">
-            <div className="h-[150px] animate-pulse rounded-[18px] bg-card/80" />
+            <div className="h-[150px] animate-pulse rounded-[20px] bg-white/80" />
             <div className="grid grid-cols-2 gap-3">
               {[0, 1, 2, 3].map((i) => (
-                <div key={i} className="h-[92px] animate-pulse rounded-[18px] bg-card/80" />
+                <div key={i} className="h-[92px] animate-pulse rounded-[20px] bg-white/80" />
               ))}
             </div>
           </div>
@@ -348,7 +397,7 @@ export default function Dashboard() {
                     </p>
                   </div>
                   {last && (
-                    <Link to="/analyze" className="inline-flex items-center gap-1 text-[11px] font-bold text-accent hover:underline">
+                    <Link to="/analyze" className="inline-flex items-center gap-1 text-[11.5px] font-bold text-[#5f4606] hover:underline">
                       Ouvrir le plan <ArrowUpRight size={11} />
                     </Link>
                   )}

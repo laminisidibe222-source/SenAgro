@@ -30,16 +30,18 @@ export function LogoMark({ size = 36, tone = "light" }: { size?: number; tone?: 
   );
 }
 
-/** Wordmark — "Sen" in ink, "Agro" in gold, tight display tracking. */
-export function Logo({ size = 36 }: { size?: number }) {
+/** Wordmark — "Sen" in ink (or white on dark), "Agro" in gold. */
+export function Logo({ size = 36, tone = "light" }: { size?: number; tone?: "dark" | "light" }) {
   return (
     <span className="flex items-center gap-2.5">
-      <LogoMark size={size} />
+      <LogoMark size={size} tone={tone} />
       <span
-        className="font-display font-bold leading-none tracking-[-0.02em]"
+        className={`font-display font-bold leading-none tracking-[-0.02em] ${
+          tone === "dark" ? "text-white" : "text-ink"
+        }`}
         style={{ fontSize: Math.round(size * 0.62) }}
       >
-        Sen<span className="text-accent">Agro</span>
+        Sen<span className="text-gold-300">Agro</span>
       </span>
     </span>
   );
