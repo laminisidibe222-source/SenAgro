@@ -51,6 +51,8 @@ export interface FieldIntelSource {
   resolution: string;
   url: string;
   available: boolean;
+  /** why a source answered a different point than the one requested */
+  note?: string;
 }
 
 export interface FieldIntel {
@@ -58,6 +60,8 @@ export interface FieldIntel {
   lat: number;
   lon: number;
   insideSenegal?: boolean;
+  /** how far from the requested point the soil figure came from, in metres */
+  sampleOffsetM?: number | null;
   soil: FieldIntelSoil | null;
   climate: FieldIntelClimate | null;
   sources: FieldIntelSource[];

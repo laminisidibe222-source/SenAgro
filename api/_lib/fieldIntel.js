@@ -218,13 +218,65 @@ const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
 /* ── assembly ──────────────────────────────────────────────────────────── */
 
-export async function fetchFieldIntel(lat, lon) {
-  const soilUrl =
+/** The soil query for one point. */
+function soilUrlFor(lat, lon) {
+  return (
     `${SOILGRIDS}?lon=${lon}&lat=${lat}` +
     SOIL_PROPERTIES.map((p) => `&property=${p}`).join("") +
     DEPTHS.map((d) => `&depth=${d}`).join("") +
-    "&value=mean";
+    "&value=mean"
+  );
+}
 
+/** True when the reading carries no usable texture at all. */
+function soilIsEmpty(parsed) {
+  if (!parsed) return true;
+  const v = (k) => parsed?.[k]?.byDepth?.["0-5cm"] ?? null;
+  return v("clay") === null && v("sand") === null && v("silt") === null;
+}
+
+/**
+ * SoilGrids 2.0 is a 250 m raster with genuine holes: at some coordinates the
+ * service answers 200 with every property null, even on farmland. When that
+ * happens we sample a small ring around the requested point and keep the first
+ * reading that actually carries a texture. This is still SoilGrids' own model
+ * at the same resolution — we report `sampleOffsetM` so the UI can be honest
+ * that the figure comes from up to ~1 km away.
+ */
+const RING_OFFSETS_DEG = [0.008, 0.016];
+
+async function fetchSoilWithFallback(lat, lon) {
+  const first = await getJson(soilUrlFor(lat, lon), "SoilGrids");
+  let parsed = parseSoil(first);
+  if (!soilIsEmpty(parsed)) return { parsed, sampleOffsetM: 0 };
+
+  for (const d of RING_OFFSETS_DEG) {
+    const ring = [
+      [lat + d, lon],
+      [lat - d, lon],
+      [lat, lon + d],
+      [lat, lon - d],
+      [lat + d, lon + d],
+      [lat - d, lon - d],
+    ];
+    for (const [la, lo] of ring) {
+      try {
+        const payload = await getJson(soilUrlFor(la, lo), "SoilGrids");
+        parsed = parseSoil(payload);
+        if (!soilIsEmpty(parsed)) {
+          // ~111 km per degree of latitude at this scale
+          return { parsed, sampleOffsetM: Math.round(d * 111000) };
+        }
+      } catch {
+        /* a hole is not an outage — try the next point */
+      }
+    }
+  }
+
+  return { parsed: null, sampleOffsetM: null };
+}
+
+export async function fetchFieldIntel(lat, lon) {
   const meteoUrl =
     `${OPEN_METEO}?latitude=${lat}&longitude=${lon}` +
     "&daily=precipitation_sum,et0_fao_evapotranspiration,temperature_2m_max,temperature_2m_min" +
@@ -232,11 +284,12 @@ export async function fetchFieldIntel(lat, lon) {
     "&past_days=90&forecast_days=7&timezone=auto";
 
   const [soilRes, meteoRes] = await Promise.allSettled([
-    getJson(soilUrl, "SoilGrids"),
+    fetchSoilWithFallback(lat, lon),
     getJson(meteoUrl, "Open-Meteo"),
   ]);
 
-  const soil = soilRes.status === "fulfilled" ? parseSoil(soilRes.value) : null;
+  const soil = soilRes.status === "fulfilled" ? soilRes.value.parsed : null;
+  const sampleOffsetM = soilRes.status === "fulfilled" ? soilRes.value.sampleOffsetM : null;
   const climate = meteoRes.status === "fulfilled" ? parseClimate(meteoRes.value) : null;
 
   const top = soil?.clay?.byDepth?.["0-5cm"] ?? null;
@@ -257,6 +310,8 @@ export async function fetchFieldIntel(lat, lon) {
     ok: Boolean(soil || climate),
     lat: round5(lat),
     lon: round5(lon),
+    // how far from the requested point the soil figure came from, in metres
+    sampleOffsetM,
     soil: soil
       ? {
           depth: "0–5 cm (et 5–15 cm)",
@@ -283,6 +338,9 @@ export async function fetchFieldIntel(lat, lon) {
         resolution: "250 m",
         url: "https://soilgrids.org",
         available: Boolean(soil),
+        note: sampleOffsetM
+          ? `lecture prise à ~${sampleOffsetM} m du point (trou dans la maille SoilGrids)`
+          : undefined,
       },
       {
         name: "Open-Meteo (ERA5)",

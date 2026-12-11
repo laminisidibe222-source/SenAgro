@@ -289,6 +289,11 @@ export default function FieldIntelCard({
                       ? `Bucket SenAgro : ${SOIL_LABEL[soilId].toLowerCase()}`
                       : 'Texture trop proche de plusieurs types pour trancher.'}
                   </p>
+                  {intel?.sampleOffsetM ? (
+                    <p className="mono mt-1 inline-flex items-center gap-1 rounded-full bg-gold-400/15 px-2 py-0.5 text-[8.5px] uppercase tracking-widest text-accent">
+                      <Satellite size={9} /> lecture à ~{intel.sampleOffsetM} m du point (trou SoilGrids)
+                    </p>
+                  ) : null}
                 </div>
                 {climate?.moisturePct != null && (
                   <div className="text-right">

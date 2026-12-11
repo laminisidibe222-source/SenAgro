@@ -27,3 +27,4 @@ _*.png
 shots/
 
 .vercel
+dev-server.log
