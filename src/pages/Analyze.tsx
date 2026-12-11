@@ -4,7 +4,7 @@ import {
   Sprout,
   ArrowLeft,
   ArrowRight,
-  ArrowLeft as ChevronLeft,
+  ChevronLeft,
   CheckCircle2,
   Coins,
   MapPin,
