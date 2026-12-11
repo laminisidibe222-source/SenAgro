@@ -22,9 +22,9 @@ export function clearStoredSession() {
 /** Fetch JSON + bearer auth — renvoie { data, error }. */
 export async function apiFetch(
   path: string,
-  options: { method?: string; body?: unknown; requireAuth?: boolean } = {}
-): Promise<{ data: any; error: { message: string; status?: number; code?: string } | null }> {
-  const { method = "POST", body, requireAuth = true } = options;
+  options: { method?: string; body?: unknown; requireAuth?: boolean; timeoutMs?: number } = {}
+): Promise<{ data: any; error: { message: string; status?: number; code?: string; timedOut?: boolean } | null }> {
+  const { method = "POST", body, requireAuth = true, timeoutMs = 20_000 } = options;
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (requireAuth) {
     const token = getStoredSession()?.access_token;
@@ -33,7 +33,7 @@ export async function apiFetch(
   // A suspended Neon compute can leave the request hanging; fail visibly instead
   // of leaving the dashboard on its skeleton forever.
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 20_000);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(path, {
       method,
@@ -60,7 +60,7 @@ export async function apiFetch(
   } catch (err) {
     const aborted = err instanceof DOMException && err.name === "AbortError";
     const message = aborted ? "Le serveur met trop de temps à répondre. Réessayez." : err instanceof Error ? err.message : "Échec du réseau.";
-    return { data: null, error: { message } };
+    return { data: null, error: { message, timedOut: aborted } };
   } finally {
     clearTimeout(timeout);
   }
