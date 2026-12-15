@@ -1,8 +1,9 @@
-import { HashRouter, Routes, Route, Navigate } from "react-router-dom";
+import { HashRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import Lenis from "lenis";
 import { useEffect } from "react";
 import { AuthProvider } from "./context/AuthContext";
 import { PublicOnly, RequireAuth } from "./components/RouteGuards";
+import MobileTabBar from "./components/dash/MobileTabBar";
 import Landing from "./pages/Landing";
 import Analyze from "./pages/Analyze";
 import Pricing from "./pages/Pricing";
@@ -11,6 +12,14 @@ import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Forgot from "./pages/Forgot";
 import Reset from "./pages/Reset";
+
+const ACCOUNT_PATHS = ["/dashboard", "/analyze", "/pricing"];
+
+function AccountTabBar() {
+  const { pathname } = useLocation();
+  if (!ACCOUNT_PATHS.includes(pathname.replace(/\/+$/, "") || "/dashboard")) return null;
+  return <MobileTabBar />;
+}
 
 export default function App() {
   useEffect(() => {
@@ -30,6 +39,9 @@ export default function App() {
   return (
     <AuthProvider>
       <HashRouter>
+        {/* Barre mobile : montée ici, hors des routes, pour qu'elle ne soit
+            jamais démontée pendant une navigation. */}
+        <AccountTabBar />
         <Routes>
           {/* Marketing et formulaires : interdits une fois connecté */}
           <Route path="/" element={<PublicOnly><Landing /></PublicOnly>} />

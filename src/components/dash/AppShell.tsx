@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Link, NavLink } from "react-router-dom";
 import {
   ChevronRight,
@@ -6,9 +6,7 @@ import {
   FolderOpen,
   HelpCircle,
   LogOut,
-  Menu,
   Plus,
-  X,
 } from "lucide-react";
 import { Logo, LogoMark } from "../Logo";
 import type { PlanInfo } from "../../lib/api";
@@ -42,23 +40,8 @@ export default function AppShell({
   onSignOut: () => void;
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
-  const initials = (name || email).trim().slice(0, 2).toUpperCase();
   const used = plan?.analysesLast30d ?? 0;
   const limit = plan?.limits.analysesPer30d ?? null;
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
-    };
-  }, [open]);
 
   /** Onglet actif : pastille dorée pleine, comme la pastille teal de la référence. */
   const navClass = (active: boolean) =>
@@ -90,7 +73,6 @@ export default function AppShell({
         </p>
         <Link
           to="/pricing"
-          onClick={() => setOpen(false)}
           className="relative z-10 mt-3 flex items-center justify-center gap-1 rounded-lg bg-gold-400 px-3 py-2 text-[11.5px] font-bold text-[#241a05] transition hover:bg-gold-300"
         >
           {plan && plan.plan !== "free" ? "Gérer le forfait" : "Passer Pro"} <ChevronRight size={13} />
@@ -107,86 +89,12 @@ export default function AppShell({
 
   return (
     <div className="sa-canvas min-h-screen text-ink">
-      {/* barre mobile */}
+      {/* barre mobile : le menu vit dans la capsule du bas */}
       <header className="sticky top-0 z-40 flex items-center gap-2 border-b border-white/10 bg-[#252126] px-3 py-2.5 lg:hidden">
-        <button
-          onClick={() => setOpen(true)}
-          aria-label="Ouvrir le menu"
-          aria-expanded={open}
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10 text-white"
-        >
-          <Menu size={18} />
-        </button>
         <Link to="/dashboard" aria-label="SenAgro — accueil">
           <Logo size={28} tone="dark" />
         </Link>
-        <Link to="/analyze" className="btn-gold ml-auto !bg-gold-400 !bg-none !px-3 !py-2 !text-[11px] !text-[#241a05]">
-          <Plus size={13} /> Analyser
-        </Link>
       </header>
-
-      {/* tiroir mobile */}
-      {open && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <button aria-label="Fermer le menu" onClick={() => setOpen(false)} className="absolute inset-0 bg-ink/45 backdrop-blur-sm" />
-          <div className="sa-side absolute inset-y-0 left-0 flex w-[84%] max-w-[300px] flex-col p-5 shadow-2xl">
-            <div className="flex items-center justify-between">
-              <Logo size={30} tone="dark" />
-              <button
-                onClick={() => setOpen(false)}
-                aria-label="Fermer le menu"
-                className="grid h-9 w-9 place-items-center rounded-lg text-white/50 hover:bg-white/10 hover:text-white"
-              >
-                <X size={17} />
-              </button>
-            </div>
-
-            <p className="mono mt-6 px-1 text-[9px] uppercase tracking-[0.18em] text-white/35">Menu</p>
-            <nav className="mt-2 flex flex-col gap-1" aria-label="Navigation du compte">
-              {MENU.map(({ to, label, icon: Icon }) => (
-                <NavLink key={to} to={to} onClick={() => setOpen(false)} className={({ isActive }) => navClass(isActive)}>
-                  {({ isActive }) => (
-                    <>
-                      <Icon size={16} className={isActive ? "text-[#241a05]" : "text-white/45"} />
-                      {label}
-                    </>
-                  )}
-                </NavLink>
-              ))}
-            </nav>
-
-            <p className="mono mt-5 px-1 text-[9px] uppercase tracking-[0.18em] text-white/35">Outils</p>
-            <nav className="mt-2 flex flex-col gap-1" aria-label="Outils">
-              {TOOLS.map(({ to, label, icon: Icon, anchor }) =>
-                anchor ? (
-                  <a key={to} href={`#${to}`} onClick={() => setOpen(false)} className={navClass(false)}>
-                    <Icon size={16} className="text-white/45" />
-                    {label}
-                  </a>
-                ) : (
-                  <NavLink key={to} to={to} onClick={() => setOpen(false)} className={({ isActive }) => navClass(isActive)}>
-                    <Icon size={16} className="text-ink/40" />
-                    {label}
-                  </NavLink>
-                ),
-              )}
-            </nav>
-
-            <div className="mt-auto pt-4">
-              <div className="mb-3 flex items-center gap-2.5 rounded-xl px-1 py-1">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gold-400 text-[11px] font-extrabold text-[#241a05]">
-                  {initials}
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate text-[12px] font-bold">{name || email.split("@")[0]}</p>
-                  <p className="truncate text-[10px] text-white/45">{email}</p>
-                </div>
-              </div>
-              {upgrade}
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* plein écran : barre prune à gauche, contenu sur warm-white */}
       <div className="sa-frame min-h-[100dvh] w-full">
@@ -230,10 +138,21 @@ export default function AppShell({
               )}
             </nav>
 
-            <div className="mt-auto space-y-2">{upgrade}</div>
+            <div className="mt-auto space-y-2">
+              <div className="flex items-center gap-2.5 rounded-xl px-1 py-1">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gold-400 text-[11px] font-extrabold text-[#241a05]">
+                  {(name || email).trim().slice(0, 2).toUpperCase()}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-[12px] font-bold text-white">{name || email.split("@")[0]}</p>
+                  <p className="truncate text-[10px] text-white/45">{email}</p>
+                </div>
+              </div>
+              {upgrade}
+            </div>
           </aside>
 
-          <main className="min-w-0 flex-1 px-4 pb-10 pt-4 sm:px-6 sm:pb-8 sm:pt-6 lg:px-8">{children}</main>
+          <main className="min-w-0 flex-1 px-4 pb-32 pt-4 sm:px-6 sm:pb-8 sm:pt-6 lg:px-8">{children}</main>
         </div>
       </div>
     </div>
