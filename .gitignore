@@ -28,3 +28,6 @@ shots/
 
 .vercel
 dev-server.log
+
+# QA locale
+_qa/
