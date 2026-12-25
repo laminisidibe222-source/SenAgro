@@ -1,14 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { LogOut, Menu, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 /**
- * Navigation publique — barre noire pleine largeur calquée sur le centre
- * Orange Digital : hauteur fixe, logo à gauche (accroche + mot-symbole +
- * pastille or), liens gras blancs alignés à droite du centre (l'actif en or),
- * pastilles de compte à droite. Sur mobile : pastille Compte + hamburger, le
- * menu s'ouvre en panneau noir pleine largeur sous la barre.
+ * Navigation publique — comportement calqué sur Orange Digital Center :
+ *  - en haut de page : barre noire pleine largeur (64 px), logo à gauche,
+ *    liens gras blancs à droite du centre (actif en or), pastilles à droite ;
+ *  - au scroll (desktop) : la barre se transforme en capsule noire flottante
+ *    centrée (452 px, coins 32 px, ombre portée), liens masqués, un hamburger
+ *    ouvre le panneau noir des liens sous la capsule ;
+ *  - mobile : barre pleine largeur + panneau noir pleine largeur sous la barre.
+ * Transition width / border-radius / margin / shadow en cubic-bezier(.45,0,.2,1).
  */
 
 type LinkDef = { label: string; to?: string; section?: string };
@@ -20,7 +23,7 @@ const LINKS: LinkDef[] = [
   { label: "Tarifs", to: "/pricing" },
 ];
 
-/** Pastille carrée or avec le symbole SenAgro en encre (comme le badge ODC). */
+/** Pastille carrée or avec le symbole SenAgro en encre. */
 function NavBadge() {
   return (
     <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-gold-400" aria-hidden>
@@ -37,14 +40,29 @@ function NavBadge() {
 }
 
 export default function Navbar() {
+  const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState("Accueil");
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const onLanding = location.pathname === "/";
+  const headerRef = useRef<HTMLElement>(null);
 
-  /* ferme le panneau mobile à chaque changement de page */
+  /* seuil : la barre devient capsule après ~120 px de scroll */
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 120);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  /* retour en haut de page : le panneau se referme (les liens sont dans la barre) */
+  useEffect(() => {
+    if (!scrolled) setOpen(false);
+  }, [scrolled]);
+
+  /* ferme le panneau au changement de page */
   useEffect(() => {
     setOpen(false);
   }, [location.pathname, location.hash]);
@@ -74,11 +92,22 @@ export default function Navbar() {
     return () => window.removeEventListener("scroll", onScroll);
   }, [onLanding]);
 
-  /* verrouille le scroll de la page quand le menu mobile est ouvert */
+  /* panneau ouvert : Échap, clic extérieur, scroll de page verrouillé */
   useEffect(() => {
-    document.body.style.overflow = open ? "hidden" : "";
+    if (!open) return;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    const onDown = (e: PointerEvent) => {
+      if (headerRef.current && !headerRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", onDown);
     return () => {
       document.body.style.overflow = "";
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerdown", onDown);
     };
   }, [open]);
 
@@ -103,11 +132,25 @@ export default function Navbar() {
       active === label ? "text-gold-400" : "text-white hover:text-gold-300"
     }`;
 
+  const signOutNow = () => {
+    signOut();
+    setOpen(false);
+    navigate("/");
+  };
+
   return (
-    <header className="fixed inset-x-0 top-0 z-50 bg-[#0B0A07] text-white">
+    <header
+      ref={headerRef}
+      className="pointer-events-none fixed inset-x-0 top-0 z-50 flex flex-col items-center text-white"
+    >
+      {/* ── Barre : pleine largeur en haut, capsule centrée au scroll ────── */}
       <nav
         aria-label="Navigation principale"
-        className="mx-auto flex h-16 max-w-[1360px] items-center gap-4 px-4 sm:px-6 lg:px-8"
+        className={`pointer-events-auto flex h-16 w-full shrink-0 items-center gap-4 bg-[#0B0A07] px-4 transition-[width,margin,border-radius,box-shadow,padding] duration-[800ms] ease-[cubic-bezier(0.45,0,0.2,1)] sm:px-6 lg:px-8 ${
+          scrolled
+            ? "md:mt-3 md:w-[452px] md:rounded-[32px] md:px-4 md:shadow-[0_12px_36px_rgba(0,0,0,0.22)]"
+            : "md:mt-0 md:w-full md:max-w-[1360px] md:rounded-none md:shadow-none"
+        }`}
       >
         {/* Logo : accroche + mot-symbole + pastille or */}
         <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label="SenAgro — accueil">
@@ -122,72 +165,94 @@ export default function Navbar() {
           <NavBadge />
         </Link>
 
-        {/* Liens — alignés à droite du centre, comme la référence */}
-        <div className="ml-auto hidden items-center gap-8 md:flex md:mr-4 lg:gap-11 lg:mr-8">
-          {LINKS.map((l) =>
-            l.section ? (
-              <a
-                key={l.label}
-                href={`#${l.section}`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  scrollToSection(l.section as string);
-                }}
-                className={linkClass(l.label)}
-                aria-current={active === l.label ? "true" : undefined}
-              >
-                {l.label}
-              </a>
+        {/* Liens — desktop, masqués quand la barre devient capsule */}
+        {!scrolled && (
+          <div className="ml-auto hidden items-center gap-8 md:flex md:mr-4 lg:gap-11 lg:mr-8">
+            {LINKS.map((l) =>
+              l.section ? (
+                <a
+                  key={l.label}
+                  href={`#${l.section}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollToSection(l.section as string);
+                  }}
+                  className={linkClass(l.label)}
+                  aria-current={active === l.label ? "true" : undefined}
+                >
+                  {l.label}
+                </a>
+              ) : (
+                <Link
+                  key={l.label}
+                  to={l.to as string}
+                  className={linkClass(l.label)}
+                  aria-current={active === l.label ? "page" : undefined}
+                >
+                  {l.label}
+                </Link>
+              )
+            )}
+          </div>
+        )}
+
+        {/* Pastilles compte / CTA — desktop, en haut de page seulement */}
+        {!scrolled && (
+          <div className="ml-auto hidden items-center gap-2.5 md:flex md:ml-0">
+            {user ? (
+              <>
+                <Link
+                  to="/dashboard"
+                  className="inline-flex h-9 items-center rounded-full border border-white/30 px-4 text-[13.5px] font-semibold text-white transition-colors hover:border-white/70"
+                >
+                  Mon compte
+                </Link>
+                <button
+                  onClick={signOutNow}
+                  aria-label="Se déconnecter"
+                  title="Se déconnecter"
+                  className="grid h-9 w-9 place-items-center rounded-full border border-white/30 text-white transition-colors hover:border-rose-400 hover:text-rose-300"
+                >
+                  <LogOut size={15} />
+                </button>
+              </>
             ) : (
               <Link
-                key={l.label}
-                to={l.to as string}
-                className={linkClass(l.label)}
-                aria-current={active === l.label ? "page" : undefined}
-              >
-                {l.label}
-              </Link>
-            )
-          )}
-        </div>
-
-        {/* Pastilles compte / CTA */}
-        <div className="ml-auto hidden items-center gap-2.5 md:flex md:ml-0">
-          {user ? (
-            <>
-              <Link
-                to="/dashboard"
+                to="/login"
                 className="inline-flex h-9 items-center rounded-full border border-white/30 px-4 text-[13.5px] font-semibold text-white transition-colors hover:border-white/70"
               >
-                Mon compte
+                Se connecter
               </Link>
-              <button
-                onClick={() => {
-                  signOut();
-                  navigate("/");
-                }}
-                aria-label="Se déconnecter"
-                title="Se déconnecter"
-                className="grid h-9 w-9 place-items-center rounded-full border border-white/30 text-white transition-colors hover:border-rose-400 hover:text-rose-300"
-              >
-                <LogOut size={15} />
-              </button>
-            </>
-          ) : (
+            )}
             <Link
-              to="/login"
-              className="inline-flex h-9 items-center rounded-full border border-white/30 px-4 text-[13.5px] font-semibold text-white transition-colors hover:border-white/70"
+              to="/analyze"
+              className="inline-flex h-9 items-center rounded-full bg-gold-400 px-5 text-[13.5px] font-semibold text-[#241a05] transition-colors hover:bg-gold-300"
             >
-              Se connecter
+              Analysez mon terrain
             </Link>
-          )}
-          <Link
-            to="/analyze"
-            className="inline-flex h-9 items-center rounded-full bg-gold-400 px-5 text-[13.5px] font-semibold text-[#241a05] transition-colors hover:bg-gold-300"
-          >
-            Analysez mon terrain
-          </Link>
-        </div>
+          </div>
+        )}
+
+        {/* Capsule (desktop, au scroll) : compte + hamburger */}
+        {scrolled && (
+          <div className="ml-auto hidden items-center gap-2 md:flex">
+            <Link
+              to={user ? "/dashboard" : "/login"}
+              className="inline-flex h-9 items-center rounded-full border border-white/30 px-4 text-[13px] font-semibold text-white transition-colors hover:border-white/70"
+            >
+              {user ? "Mon compte" : "Se connecter"}
+            </Link>
+            <button
+              onClick={() => setOpen((v) => !v)}
+              aria-label={open ? "Fermer le menu" : "Ouvrir le menu"}
+              aria-expanded={open}
+              aria-controls="menu-mobile"
+              className="grid h-11 w-11 place-items-center text-white"
+            >
+              {open ? <X size={22} /> : <Menu size={22} />}
+            </button>
+          </div>
+        )}
 
         {/* Mobile : pastille compte + hamburger sans bordure */}
         <div className="ml-auto flex items-center gap-2 md:hidden">
@@ -209,13 +274,13 @@ export default function Navbar() {
         </div>
       </nav>
 
-      {/* Panneau mobile : noir plein, liens gras espacés, actif sur fond plus clair */}
+      {/* ── Panneau : pleine largeur sous la barre (mobile), carte sous la capsule (desktop) ── */}
       {open && (
         <div
           id="menu-mobile"
-          className="absolute inset-x-0 top-16 border-t border-white/[0.06] bg-[#080807] px-4 pb-6 pt-2 md:hidden"
+          className="pointer-events-auto absolute left-0 right-0 top-16 border-t border-white/[0.06] bg-[#080807] px-4 pb-6 pt-2 md:left-1/2 md:right-auto md:top-[84px] md:w-[452px] md:-translate-x-1/2 md:rounded-[24px] md:border md:border-white/10 md:p-3 md:shadow-[0_24px_60px_rgba(0,0,0,0.55)] md:animate-[menuIn_0.22s_cubic-bezier(0.45,0,0.2,1)]"
         >
-          <nav aria-label="Navigation mobile" className="flex flex-col">
+          <nav aria-label="Menu" className="flex flex-col">
             {LINKS.map((l) =>
               l.section ? (
                 <a
@@ -226,8 +291,8 @@ export default function Navbar() {
                     scrollToSection(l.section as string);
                     setOpen(false);
                   }}
-                  className={`rounded-[10px] px-3.5 py-4 text-[18px] font-semibold ${
-                    active === l.label ? "bg-white/[0.07] text-gold-400" : "text-white"
+                  className={`rounded-[10px] px-3.5 py-4 text-[18px] font-semibold md:py-3 md:text-[16px] ${
+                    active === l.label ? "bg-white/[0.07] text-gold-400" : "text-white hover:bg-white/[0.04]"
                   }`}
                 >
                   {l.label}
@@ -237,8 +302,8 @@ export default function Navbar() {
                   key={l.label}
                   to={l.to as string}
                   onClick={() => setOpen(false)}
-                  className={`rounded-[10px] px-3.5 py-4 text-[18px] font-semibold ${
-                    active === l.label ? "bg-white/[0.07] text-gold-400" : "text-white"
+                  className={`rounded-[10px] px-3.5 py-4 text-[18px] font-semibold md:py-3 md:text-[16px] ${
+                    active === l.label ? "bg-white/[0.07] text-gold-400" : "text-white hover:bg-white/[0.04]"
                   }`}
                 >
                   {l.label}
@@ -247,21 +312,18 @@ export default function Navbar() {
             )}
             {user && (
               <button
-                onClick={() => {
-                  signOut();
-                  setOpen(false);
-                  navigate("/");
-                }}
-                className="rounded-[10px] px-3.5 py-4 text-left text-[18px] font-semibold text-white/80"
+                onClick={signOutNow}
+                className="rounded-[10px] px-3.5 py-4 text-left text-[18px] font-semibold text-white/80 hover:bg-white/[0.04] md:py-3 md:text-[16px]"
               >
                 Déconnexion
               </button>
             )}
           </nav>
+          {/* CTA : pleine largeur sur mobile, seulement visible dans la carte desktop quand on est déjà connecté */}
           <Link
             to="/analyze"
             onClick={() => setOpen(false)}
-            className="mt-3 flex h-12 w-full items-center justify-center rounded-full bg-gold-400 text-[15px] font-bold text-[#241a05] active:scale-[0.99]"
+            className="mt-3 flex h-12 w-full items-center justify-center rounded-full bg-gold-400 text-[15px] font-bold text-[#241a05] active:scale-[0.99] md:h-10 md:text-[14px]"
           >
             Analysez mon terrain
           </Link>
